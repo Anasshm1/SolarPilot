@@ -1,0 +1,13 @@
+.venv/
+.env
+__pycache__/
+storage/
+*.pyc
+
+# Real STEG bills and their true values contain names and addresses: never publish them.
+data/samples/
+.pytest_cache/
+
+# The AI's raw answers on the real bills, and the installers' contact list.
+benchmarks/results/**/raw.jsonl
+docs/interviews/contacts.csv

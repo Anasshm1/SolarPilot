@@ -1,0 +1,6 @@
+# SDKs needed only for the LLM benchmark (versions tested on 2026-11-24).
+# After the choice, the chosen provider's SDK moves to the main requirements.txt.
+anthropic==2.13.0
+openai==3.58.0
+google-genai==3.6.1
+mistralai==3.9.0

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ d["company"] }} · Énergie solaire</title>
+<meta name="description" content="{{ d['tagline'] }}">
+{% if d["has_logo"] %}<link rel="icon" href="/media/logo{{ query }}">{% end %}
+<style>
+  :root {
+    --main: {{ d["colors"]["main"] }};
+    --main-ink: {{ d["colors"]["main_ink"] }};
+    --second: {{ d["colors"]["second"] }};
+    --second-ink: {{ d["colors"]["second_ink"] }};
+    --ink: #111827;
+    --muted: #4B5563;
+    --line: #E5E7EB;
+    --soft: #F9FAFB;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: #FFFFFF; color: var(--ink); line-height: 1.55;
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  :focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.96);
+           border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700;
+           font-size: 18px; margin-right: auto; }
+  .brand img { height: 40px; width: auto; }
+  nav.links { display: none; gap: 20px; font-size: 15px; }
+  nav.links a { text-decoration: none; color: var(--muted); }
+  nav.links a:hover { color: var(--ink); }
+  @media (min-width: 900px) { nav.links { display: flex; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px;
+         padding: 0 20px; border-radius: 999px; border: 0; font: inherit; font-weight: 600; cursor: pointer;
+         text-decoration: none; }
+  .btn-main { background: var(--main); color: var(--main-ink); }
+  .btn-line { background: transparent; color: inherit; border: 2px solid currentColor; }
+  .btn-small { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .btn:hover { filter: brightness(.95); }
+
+  /* hero */
+  .hero { background: var(--second); color: var(--second-ink); background-size: cover; background-position: center; }
+  .hero .wrap { padding-top: 72px; padding-bottom: 72px; }
+  .hero h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.12; margin: 0 0 16px; max-width: 760px; }
+  .hero p { font-size: 18px; max-width: 620px; margin: 0 0 28px; opacity: .92; }
+  .hero .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  /* numbers */
+  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+             margin-top: -36px; position: relative; }
+  .number { background: #FFFFFF; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px;
+            box-shadow: 0 6px 24px rgba(17,24,39,.08); }
+  .number b { display: block; font-size: 34px; line-height: 1.1; color: var(--ink); }
+  .number span { color: var(--muted); font-size: 15px; }
+  .number small { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  section { padding: 64px 0; scroll-margin-top: 64px; }
+  section.soft { background: var(--soft); }
+  h2 { font-size: clamp(24px, 4vw, 34px); line-height: 1.2; margin: 0 0 12px; }
+  .lead { color: var(--muted); max-width: 720px; margin: 0 0 32px; font-size: 17px; }
+  .bar { width: 48px; height: 4px; border-radius: 2px; background: var(--main); margin-bottom: 16px; }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: #FFFFFF; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); }
+
+  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px;
+             grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); counter-reset: step; }
+  ol.steps li { counter-increment: step; }
+  ol.steps li::before { content: counter(step); display: inline-flex; align-items: center; justify-content: center;
+                        width: 36px; height: 36px; border-radius: 50%; background: var(--main); color: var(--main-ink);
+                        font-weight: 700; margin-bottom: 12px; }
+
+  .photos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); }
+
+  .stars { color: #B45309; letter-spacing: 2px; font-size: 18px; }
+  .review p { color: var(--ink); margin: 10px 0 12px; }
+  .review footer { color: var(--muted); font-size: 14px; }
+
+  .zones { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; list-style: none; }
+  .zones li { border: 1px solid var(--line); background: #FFFFFF; border-radius: 999px; padding: 8px 16px; }
+
+  /* contact */
+  .contact { display: grid; gap: 24px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .contact { grid-template-columns: 1.2fr 1fr; } }
+  form { display: grid; gap: 14px; }
+  label { font-weight: 600; font-size: 15px; display: grid; gap: 6px; }
+  input[type=text], input[type=tel] { font: inherit; min-height: 48px; padding: 0 14px; border-radius: 10px;
+                                      border: 1px solid #9CA3AF; background: #FFFFFF; color: var(--ink); width: 100%; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; color: var(--muted); }
+  .check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+  .robot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .result { border-radius: 10px; padding: 14px 16px; display: none; }
+  .result.ok { display: block; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+  .result.error { display: block; background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+  .side { display: grid; gap: 12px; align-content: start; }
+
+  dialog { border: 0; border-radius: var(--radius); padding: 24px; width: min(440px, calc(100% - 32px)); }
+  dialog::backdrop { background: rgba(17,24,39,.55); }
+  dialog h2 { font-size: 22px; }
+  .close { float: right; background: none; border: 0; font-size: 28px; line-height: 1; cursor: pointer; color: var(--muted); }
+
+  .page-footer { background: var(--second); color: var(--second-ink); padding: 32px 0; font-size: 14px; }
+  .page-footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+  .page-footer span { opacity: .8; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      {% if d["has_logo"] %}<img src="/media/logo{{ query }}" alt="">{% end %}
+      <span>{{ d["company"] }}</span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#qui">Qui sommes-nous</a>
+      <a href="#methode">Comment nous travaillons</a>
+      <a href="#services">Services</a>
+      {% if d["reviews"] %}<a href="#avis">Avis</a>{% end %}
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="btn btn-line btn-small" type="button" id="open-space">Espace client</button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero"{% if d["photos"] %} style="background-image: linear-gradient(rgba(17,24,39,.72), rgba(17,24,39,.72)), url('/media/photo/{{ d['photos'][0] }}{{ query }}'); color: #FFFFFF"{% end %}>
+    <div class="wrap">
+      <h1>{{ d["tagline"] or d["company"] }}</h1>
+      <p>Étude gratuite, dossier PROSOL Elec préparé pour vous, et chaque étape suivie depuis votre téléphone.</p>
+      <div class="actions">
+        <a class="btn btn-main" href="#contact">Être rappelé gratuitement</a>
+        {% if d["whatsapp"] %}<a class="btn btn-line" href="{{ d['whatsapp'] }}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>{% end %}
+      </div>
+    </div>
+  </div>
+
+  {% set n = d["numbers"] %}
+  {% if n["installations"] or d["years"] or n["average_saving_dt"] is not None %}
+  <div class="wrap">
+    <div class="numbers">
+      {% if n["installations"] %}<div class="number"><b>{{ n["installations"] }}</b><span>installations réalisées</span></div>{% end %}
+      {% if d["years"] %}<div class="number"><b>{{ d["years"] }} ans</b><span>d'expérience</span></div>{% end %}
+      {% if n["average_saving_dt"] is not None %}
+      <div class="number"><b>{{ n["average_saving_dt"] }} DT</b><span>d'économie par mois, en moyenne</span>
+        <small>Mesuré sur les factures STEG de {{ n["measured_clients"] }} clients après installation.</small></div>
+      {% end %}
+    </div>
+  </div>
+  {% end %}
+
+  {% if d["about"] %}
+  <section id="qui">
+    <div class="wrap">
+      <div class="bar"></div>
+      <h2>Qui sommes-nous</h2>
+      <p class="lead">{{ d["about"] }}</p>
+    </div>
+  </section>
+  {% end %}
+
+  {% if d["steps"] %}
+  <section id="methode" class="soft">
+    <div class="wrap">
+      <div class="bar"></div>
+      <h2>Comment nous travaillons</h2>
+      <p class="lead">De la première facture à la mise en service, vous savez toujours où en est votre projet.</p>
+      <ol class="steps">
+        {% for step in d["steps"] %}
+        <li class="card"><h3>{{ step["title"] }}</h3>{% if step["text"] %}<p>{{ step["text"] }}</p>{% end %}</li>
+        {% end %}
+      </ol>
+    </div>
+  </section>
+  {% end %}
+
+  {% if d["services"] %}
+  <section id="services">
+    <div class="wrap">
+      <div class="bar"></div>
+      <h2>Nos services</h2>
+      <div class="grid">
+        {% for service in d["services"] %}
+        <div class="card"><h3>{{ service["title"] }}</h3>{% if service["text"] %}<p>{{ service["text"] }}</p>{% end %}</div>
+        {% end %}
+      </div>
+    </div>
+  </section>
+  {% end %}
+
+  {% if d["photos"] %}
+  <section id="realisations" class="soft">
+    <div class="wrap">
+      <div class="bar"></div>
+      <h2>Nos réalisations</h2>
+      <div class="photos">
+        {% for i in d["photos"] %}<img src="/media/photo/{{ i }}{{ query }}" alt="Installation solaire réalisée par {{ d['company'] }}" loading="lazy">{% end %}
+      </div>
+    </div>
+  </section>
+  {% end %}
+
+  {% if d["reviews"] %}
+  <section id="avis">
+    <div class="wrap">
+      <div class="bar"></div>
+      <h2>Ils nous ont fait confiance</h2>
+      <p class="lead">Avis laissés par nos clients dans leur espace, après l'installation.</p>
+      <div class="grid">
+        {% for r in d["reviews"] %}
+        <article class="card review">
+          <div class="stars" aria-label="{{ r['stars'] }} sur 5">{{ "★" * r["stars"] }}{{ "☆" * (5 - r["stars"]) }}</div>
+          {% if r["text"] %}<p>« {{ r["text"] }} »</p>{% end %}
+          <footer>{{ r["author"] }}</footer>
+        </article>
+        {% end %}
+      </div>
+    </div>
+  </section>
+  {% end %}
+
+  {% if d["zones"] %}
+  <section id="zone" class="soft">
+    <div class="wrap">
+      <div class="bar"></div>
+      <h2>Où nous intervenons</h2>
+      <ul class="zones">{% for z in d["zones"] %}<li>{{ z }}</li>{% end %}</ul>
+    </div>
+  </section>
+  {% end %}
+
+  <section id="contact">
+    <div class="wrap contact">
+      <div>
+        <div class="bar"></div>
+        <h2>Un conseiller vous rappelle</h2>
+        <p class="lead">Gratuit et sans engagement. Laissez votre numéro : nous vous appelons pour parler de votre projet.</p>
+        <form id="lead-form" novalidate>
+          <label>Nom et prénom<input type="text" name="name" autocomplete="name" required maxlength="80"></label>
+          <label>Téléphone<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="22 123 456" required></label>
+          <label>Ville<input type="text" name="city" autocomplete="address-level2" maxlength="60" placeholder="Ex. : Sousse"></label>
+          <div class="robot" aria-hidden="true"><label>Site web<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="check"><input type="checkbox" name="consent">
+            <span>J'accepte que {{ d["company"] }} me rappelle et garde ces informations pour préparer mon projet.</span></label>
+          <button class="btn btn-main" type="submit">Être rappelé gratuitement</button>
+          <div class="result" role="status" aria-live="polite"></div>
+        </form>
+        <noscript><p>Pour nous contacter, écrivez-nous sur WhatsApp{% if d["phone"] %} ou appelez le {{ d["phone"] }}{% end %}.</p></noscript>
+      </div>
+      <div class="side">
+        {% if d["whatsapp"] %}<a class="btn btn-line" href="{{ d['whatsapp'] }}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>{% end %}
+        {% if d["phone"] %}<a class="btn btn-line" href="tel:{{ d['phone'].replace(' ', '') }}">Appeler le {{ d["phone"] }}</a>{% end %}
+        <div class="card">
+          <h3>Déjà client ?</h3>
+          <p>Suivez votre dossier dans votre espace client, avec le lien privé reçu sur WhatsApp.</p>
+          <p style="margin-top:12px"><button class="btn btn-line btn-small" type="button" id="open-space-2">Je n'ai plus mon lien</button></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="page-footer">
+  <div class="wrap">
+    <span>© {{ d["company"] }}</span>
+    <span>Propulsé par SolarPilot</span>
+  </div>
+</footer>
+
+<dialog id="space">
+  <button class="close" type="button" aria-label="Fermer" data-close>×</button>
+  <h2>Mon espace client</h2>
+  <p class="lead" style="margin-bottom:16px">Votre espace s'ouvre avec le lien privé reçu sur WhatsApp. Vous ne l'avez plus ? Entrez votre numéro.</p>
+  <form id="space-form" novalidate>
+    <label>Téléphone<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="22 123 456" required></label>
+    <button class="btn btn-main" type="submit">Recevoir mon lien</button>
+    <div class="result" role="status" aria-live="polite"></div>
+  </form>
+</dialog>
+
+<script>
+  const query = {% raw json_encode(query) %};
+  const dialog = document.getElementById("space");
+  for (const id of ["open-space", "open-space-2"]) {
+    document.getElementById(id).addEventListener("click", () => dialog.showModal());
+  }
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+
+  function show(box, ok, message) {
+    box.className = "result " + (ok ? "ok" : "error");
+    box.textContent = message;
+  }
+
+  function send(form, url, values, done) {
+    const button = form.querySelector("button[type=submit]");
+    const box = form.querySelector(".result");
+    button.disabled = true;
+    fetch(url + query, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) })
+      .then(r => r.json())
+      .then(data => { show(box, data.ok, data.message); if (data.ok) done(); })
+      .catch(() => show(box, false, "Pas de connexion. Réessayez, ou écrivez-nous sur WhatsApp."))
+      .finally(() => { button.disabled = false; });
+  }
+
+  document.getElementById("lead-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target;
+    send(f, "/api/leads", { name: f.elements.name.value, phone: f.elements.phone.value, city: f.elements.city.value,
+                            website: f.elements.website.value, consent: f.elements.consent.checked }, () => f.reset());
+  });
+  document.getElementById("space-form").addEventListener("submit", e => {
+    e.preventDefault();
+    send(e.target, "/api/space-link", { phone: e.target.elements.phone.value }, () => e.target.reset());
+  });
+</script>
+</body>
+</html>

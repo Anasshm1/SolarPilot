@@ -1,0 +1,63 @@
+{
+  "_note": "Vision models compared by benchmarks/llm_study.py. Prices in USD per 1 million tokens (standard tier), read on the providers' pricing pages on 2026-11-24. Check them again before the final report. 'benchmark': false keeps a model in the list without testing it.",
+  "models": [
+    {
+      "provider": "anthropic", "model": "claude-opus-5-5", "label": "Claude Opus 5.5",
+      "input_usd_per_mtok": 4.00, "output_usd_per_mtok": 20.00,
+      "free_tier": false, "benchmark": true,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    {
+      "provider": "anthropic", "model": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5",
+      "input_usd_per_mtok": 2.00, "output_usd_per_mtok": 10.00,
+      "free_tier": false, "benchmark": true,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    {
+      "provider": "anthropic", "model": "claude-haiku-5-5", "label": "Claude Haiku 5.5",
+      "input_usd_per_mtok": 0.10, "output_usd_per_mtok": 0.50,
+      "free_tier": false, "benchmark": true,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    {
+      "provider": "openai", "model": "gpt-6.2-sol", "label": "GPT-6.2 Sol",
+      "input_usd_per_mtok": 2.00, "output_usd_per_mtok": 10.00,
+      "free_tier": false, "benchmark": true,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
+    {
+      "provider": "openai", "model": "gpt-6-luna", "label": "GPT-6 Luna",
+      "input_usd_per_mtok": 0.10, "output_usd_per_mtok": 0.50,
+      "free_tier": false, "benchmark": true,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
+    {
+      "provider": "google", "model": "gemini-4-hydrogen", "label": "Gemini 4 Hydrogen",
+      "input_usd_per_mtok": 1.50, "output_usd_per_mtok": 7.50,
+      "free_tier": true, "benchmark": true,
+      "source": "https://aistudio.google.com/docs/pricing",
+      "note": "Output price includes thinking tokens. On the free tier, Google may use the data to improve its products."
+    },
+    {
+      "provider": "google", "model": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite",
+      "input_usd_per_mtok": 0.30, "output_usd_per_mtok": 2.50,
+      "free_tier": true, "benchmark": true,
+      "source": "https://aistudio.google.com/docs/pricing",
+      "note": "On the free tier, Google may use the data to improve its products."
+    },
+    {
+      "provider": "mistral", "model": "mistral-large-latest", "label": "Mistral Large (latest)",
+      "input_usd_per_mtok": 0.70, "output_usd_per_mtok": 2.10,
+      "free_tier": null, "benchmark": true,
+      "source": "https://docs.mistral.ai/inference/pricing",
+      "note": "Price of Mistral Large 4. The pricing page does not say whether it accepts images: the benchmark will show it."
+    },
+    {
+      "provider": "mistral", "model": "mistral-small-latest", "label": "Mistral Small (latest)",
+      "input_usd_per_mtok": 0.15, "output_usd_per_mtok": 0.60,
+      "free_tier": null, "benchmark": true,
+      "source": "https://docs.mistral.ai/inference/pricing",
+      "note": "Price of Mistral Small 4. Image support to be confirmed by the benchmark."
+    }
+  ]
+}

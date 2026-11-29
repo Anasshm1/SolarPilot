@@ -1,0 +1,160 @@
+{
+  "_note": "PROSOL Elec rules used by the offer, the website and the FAQ. Each rule says where it comes from (source), when it was checked (checked_on) and its status: 'vérifié' = official text (STEG, ANME), 'à confirmer' = press or old document only. Rules to confirm are asked in docs/interviews/guide.md.",
+  "programs": [
+    {
+      "name": "PROSOL Elec Économique",
+      "annual_kwh_min": 1200,
+      "annual_kwh_max": 1800,
+      "kit_categories": [
+        {"annual_kwh_max": 1600, "kwp_min": 0.57, "kwp_max": 1.0},
+        {"annual_kwh_max": 1800, "kwp_min": 1.0, "kwp_max": 1.299}
+      ],
+      "subsidy_dt": 1500,
+      "checks": [
+        {
+          "rule": "Consommation annuelle de plus de 1 200 kWh et jusqu'à 1 800 kWh ; usage résidentiel ; compteur au nom du demandeur ; propriétaire ou autorisé par le propriétaire (pas de certificat de propriété demandé) ; aucune facture STEG impayée ; une seule fois par abonné ; installateur agréé par l'ANME",
+          "status": "vérifié",
+          "source": "STEG, Manuel des procédures PROSOL ELEC Économique (version finale, 01/10/2025), §7.1 et §8",
+          "url": "https://www.steg.com.tn/system/files/pdf/Manuel_des_procedures_homologation_kit%20_PV.pdf",
+          "checked_on": "2026-11-26"
+        },
+        {
+          "rule": "Kit homologué avec micro-onduleur : plus de 570 Wc et jusqu'à 1 000 Wc pour 1 200 à 1 600 kWh par an ; plus de 1 000 Wc et jusqu'à 1 299 Wc pour 1 601 à 1 800 kWh par an",
+          "status": "vérifié",
+          "source": "STEG, Manuel des procédures PROSOL ELEC Économique (01/10/2025), §2, §6 et §8",
+          "url": "https://www.steg.com.tn/system/files/pdf/Manuel_des_procedures_homologation_kit%20_PV.pdf",
+          "checked_on": "2026-11-26"
+        },
+        {
+          "rule": "Subvention de 1 500 DT par kit, payée par le Fonds de transition énergétique (FTE)",
+          "status": "à confirmer",
+          "source": "Presse : African Manager (26/09/2024), WebManagerCenter (04/08/2026)",
+          "url": "https://africanmanager.com/?p=512133",
+          "checked_on": "2026-11-26"
+        }
+      ]
+    },
+    {
+      "name": "PROSOL Elec",
+      "annual_kwh_min": 1801,
+      "annual_kwh_max": null,
+      "subsidy_rate_of_price": 0.30,
+      "subsidy_cap_dt": 1500,
+      "checks": [
+        {
+          "rule": "Pour les ménages qui consomment plus de 1 800 kWh par an",
+          "status": "à confirmer",
+          "source": "Presse (TAP) : WebManagerCenter (22/04/2026)",
+          "url": "https://www.webmanagercenter.com/2026/04/22/565294/energie-solaire-en-tunisie-450-mw-installes-sur-les-toits-des-menages-via-prosol-elec/",
+          "checked_on": "2026-11-26"
+        },
+        {
+          "rule": "Subvention de 30 % du coût hors taxes, plafonnée à 1 500 DT",
+          "status": "à confirmer",
+          "source": "Ancien document ANME ; aucun texte récent trouvé",
+          "url": "",
+          "checked_on": "2026-11-26"
+        }
+      ]
+    }
+  ],
+  "social_program": {
+    "name": "PROSOL Elec Social",
+    "annual_kwh_max": 1199,
+    "checks": [
+      {
+        "rule": "Installation gratuite pour les ménages qui consomment moins de 1 200 kWh par an (pas d'offre de l'installateur : aucune subvention n'est comptée)",
+        "status": "à confirmer",
+        "source": "Presse (TAP) : WebManagerCenter (22/04/2026)",
+        "url": "https://www.webmanagercenter.com/2026/04/22/565294/energie-solaire-en-tunisie-450-mw-installes-sur-les-toits-des-menages-via-prosol-elec/",
+        "checked_on": "2026-11-26"
+      }
+    ]
+  },
+  "loan": {
+    "rate": 0.03,
+    "years": 10,
+    "checks": [
+      {
+        "rule": "PROSOL Elec Économique : crédit bancaire à 3 % sur 10 ans, remboursé tous les deux mois sur la facture STEG ; 2 000 ou 3 000 DT selon la consommation",
+        "status": "à confirmer",
+        "source": "Presse : African Manager (26/09/2024), L'Économiste Maghrébin (31/07/2026), WebManagerCenter (04/08/2026)",
+        "url": "https://www.leconomistemaghrebin.com/2026/07/31/credits-3-10-ans-permettre-tunisiens-passer-solaire/",
+        "checked_on": "2026-11-26"
+      },
+      {
+        "rule": "Le crédit est versé à l'installateur par la banque (Attijari Bank) après la mise en service par la STEG",
+        "status": "vérifié",
+        "source": "STEG, Manuel des procédures PROSOL ELEC Économique (01/10/2025), §9",
+        "url": "https://www.steg.com.tn/system/files/pdf/Manuel_des_procedures_homologation_kit%20_PV.pdf",
+        "checked_on": "2026-11-26"
+      },
+      {
+        "rule": "PROSOL Elec : crédit au taux TMM + 1,2 sur 7 ans au plus",
+        "status": "à confirmer",
+        "source": "Ancienne fiche technique publiée sur energypedia (GIZ)",
+        "url": "https://energypedia.info/images/0/07/Fiche_04_B%C3%A2timents_solaires_Installation_photovolta%C3%AFque_connect%C3%A9e_au_r%C3%A9seau_BT.pdf",
+        "checked_on": "2026-11-26"
+      }
+    ]
+  },
+  "max_kwp_equals_subscribed_kva": true,
+  "max_kwp": {
+    "checks": [
+      {
+        "rule": "La puissance installée ne dépasse pas la puissance souscrite auprès de la STEG",
+        "status": "à confirmer",
+        "source": "Guide de l'autoproduction (GIZ) ; presse (Tunisie Numérique, 2026)",
+        "url": "https://energypedia.info/images/8/81/Presentation_guide_Autoproduction_GIZ.pdf",
+        "checked_on": "2026-11-26"
+      }
+    ]
+  },
+  "net_metering": {
+    "checks": [
+      {
+        "rule": "À la mise en service, la STEG remplace le compteur par un compteur bidirectionnel",
+        "status": "vérifié",
+        "source": "STEG, Manuel des procédures PROSOL ELEC Économique (01/10/2025), §9",
+        "url": "https://www.steg.com.tn/system/files/pdf/Manuel_des_procedures_homologation_kit%20_PV.pdf",
+        "checked_on": "2026-11-26"
+      },
+      {
+        "rule": "L'électricité envoyée au réseau est déduite des factures suivantes ; ce qui reste en fin d'année est perdu (règle utilisée pour calculer les économies)",
+        "status": "à confirmer",
+        "source": "Aucun texte trouvé : hypothèse à vérifier avec les installateurs",
+        "url": "",
+        "checked_on": "2026-11-26"
+      }
+    ]
+  },
+  "fees_and_delays": {
+    "checks": [
+      {
+        "rule": "Frais de gestion et de réception technique : 107,100 DT TTC, à la charge de l'installateur ; frais de remplacement du compteur non remboursables",
+        "status": "vérifié",
+        "source": "STEG, Manuel des procédures PROSOL ELEC Économique (01/10/2025), §8 et §9",
+        "url": "https://www.steg.com.tn/system/files/pdf/Manuel_des_procedures_homologation_kit%20_PV.pdf",
+        "checked_on": "2026-11-26"
+      },
+      {
+        "rule": "Installation dans les 30 jours ouvrables ; mise en service par la STEG dans les 30 jours ouvrables après la demande de l'installateur",
+        "status": "vérifié",
+        "source": "STEG, Manuel des procédures PROSOL ELEC Économique (01/10/2025), §9",
+        "url": "https://www.steg.com.tn/system/files/pdf/Manuel_des_procedures_homologation_kit%20_PV.pdf",
+        "checked_on": "2026-11-26"
+      }
+    ]
+  },
+  "batteries": {
+    "checks": [
+      {
+        "rule": "Depuis juillet 2026, la STEG autorise les batteries de stockage pour le photovoltaïque résidentiel",
+        "status": "à confirmer",
+        "source": "Presse : WebManagerCenter (23/07/2026), Business News (23/07/2026)",
+        "url": "https://www.webmanagercenter.com/2026/07/23/570507/photovoltaique-residentiel-la-steg-autorise-enfin-linstallation-de-batteries-de-stockage/",
+        "checked_on": "2026-11-26"
+      }
+    ]
+  }
+}

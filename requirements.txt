@@ -1,0 +1,9 @@
+streamlit==1.39.0
+tornado==6.6.1                # the website server (also installed by Streamlit)
+python-dotenv==1.0.1
+fpdf2==2.8.1
+pandas==2.2.3
+pillow==10.4.0
+pytest==8.3.3
+# LLM chosen after the benchmark: Gemini (google-genai). Other providers: benchmarks/requirements.txt
+google-genai==3.6.1

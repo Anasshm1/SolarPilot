@@ -1,0 +1,25 @@
+{
+  "_note": "STEG residential low-voltage tariff, in dinars. The price of the bracket reached by the monthly consumption applies to ALL the kWh. Checked against bill_01 (2022): 400 kWh over 2 months at 0.176, total 91.816 DT. Brackets marked 'verified': false come from secondary sources only.",
+  "energy_brackets": [
+    {"up_to_kwh_per_month": 50,   "price_dt_per_kwh": 0.062, "verified": false},
+    {"up_to_kwh_per_month": 100,  "price_dt_per_kwh": 0.096, "verified": false},
+    {"up_to_kwh_per_month": 200,  "price_dt_per_kwh": 0.176, "verified": true},
+    {"up_to_kwh_per_month": 300,  "price_dt_per_kwh": 0.218, "verified": false},
+    {"up_to_kwh_per_month": 500,  "price_dt_per_kwh": 0.341, "verified": false},
+    {"up_to_kwh_per_month": null, "price_dt_per_kwh": 0.414, "verified": false}
+  ],
+  "_check_2026": "bills/bill_04.jpg (2026, 125 kWh per month): energy price 0.176 and fixed fee 0.700 confirmed. It shows VAT 7% on energy (13% below, from bill_01 of 2022) and FTE 0.005 DT per kWh (0.001 below). To confirm (law change, or a rate that depends on consumption) before changing the values.",
+  "fixed_fee_dt_per_kva_per_month": 0.700,
+  "taxes": {
+    "cl_dt_per_kwh": 0.005,
+    "fte_dt_per_kwh": 0.001,
+    "vat_rate_energy": 0.13,
+    "vat_rate_fixed_fee": 0.19
+  },
+  "sources": [
+    "bills/bill_01.webp (STEG bill, 2022)",
+    "bills/bill_04.jpg (STEG bill, 2026)",
+    "https://blog.sunrise.tn/les-tarifs-steg-2026-les-prix-de-lelectricite-en-tunisie/",
+    "https://tunisie-electricite.com/tarifs"
+  ]
+}

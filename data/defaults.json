@@ -1,0 +1,21 @@
+{
+  "company_name": "Mon entreprise solaire",
+  "phone": "",
+  "logo_path": null,
+  "region": "Sousse",
+  "panel_watt": 550,
+  "price_per_kwp_dt": 3200,
+  "margin": 0.0,
+  "advisor_name": "",
+  "site_tagline": "Votre installation solaire PROSOL, simple et suivie de A à Z.",
+  "site_about": "Installateur photovoltaïque agréé. Nous étudions votre consommation, préparons votre dossier PROSOL et installons vos panneaux.",
+  "site_zone": "",
+  "site_photos": [],
+  "site_color": "#F97316",
+  "site_color2": "#1F2937",
+  "site_years": 0,
+  "site_services": "Étude gratuite : nous regardons votre facture STEG et votre toit, sans engagement.\nInstallation photovoltaïque : panneaux, onduleur et pose par notre équipe.\nDossier PROSOL Elec : nous préparons votre dossier et le déposons à la STEG.\nSuivi après installation : un conseiller vous répond si vous avez un souci.",
+  "site_steps": "Étude gratuite : nous regardons votre facture STEG et votre toit.\nDevis clair : un conseiller vous explique le prix et la subvention PROSOL.\nDossier PROSOL : nous préparons tout et le déposons à la STEG. Vous suivez chaque étape dans votre espace client.\nInstallation : nous posons vos panneaux, la STEG installe le compteur et met l'installation en service.",
+  "ai_document_check": false,
+  "_note": "price_per_kwp_dt: installed price per kWp, all included. Market range found online for homes of 3 kWp or less: 2900–3750 DT/kWp. To confirm in the interviews."
+}
