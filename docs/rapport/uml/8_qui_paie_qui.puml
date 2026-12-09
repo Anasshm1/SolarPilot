@@ -1,0 +1,19 @@
+@startuml
+!include style.iuml
+rectangle "Client final\n(la famille)" as CF
+rectangle "STEG" as S
+rectangle "Banque\n(crédit PROSOL)" as B
+rectangle "Fonds de transition\nénergétique (ANME)" as A
+rectangle "Installateur" as I #e4eefb
+rectangle "SolarPilot" as SP #e4eefb;line:2670d6;line.bold
+CF -right-> S : rembourse le crédit\nsur sa facture STEG
+S -right-> B : reverse les\nremboursements
+CF -down-> I : sa part du prix
+B -down-> I : le crédit, après\nla mise en service
+A -left-> I : la subvention
+I -down-> SP : abonnement, ou 15 DT\npar devis accepté
+note right of SP
+  SolarPilot ne touche jamais
+  l'argent du client final.
+end note
+@enduml

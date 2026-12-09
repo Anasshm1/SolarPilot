@@ -51,7 +51,7 @@ def _customer(row: sqlite3.Row) -> Customer:
 
 # ---------- timeline ----------
 
-# Team member using the CRM in this run (each Streamlit run has its own thread, so its own value).
+# Team member behind the current request (a ContextVar: each request has its own value).
 _actor: ContextVar[str] = ContextVar("actor", default="")
 
 

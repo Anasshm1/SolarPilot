@@ -72,8 +72,6 @@ OLD_KEYS = {"anme_file": "submitted"}
 # Old stage labels -> keys (the timeline keeps the words of its time).
 OLD_LABELS = {"Offre envoyée": "offer_sent"}
 
-DEPENDS_ON_TEXT = {"vous": "vous", "installateur": "votre installateur", "STEG": "la STEG"}
-
 
 def get(key: str) -> Stage:
     return BY_KEY[key]

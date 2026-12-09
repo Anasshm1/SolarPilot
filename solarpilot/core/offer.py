@@ -11,8 +11,9 @@ from solarpilot.errors import ValidationError
 from solarpilot.models import BillData, Field, MonthlyUsage, OfferResult, Settings
 
 
-def build_offers(bill: BillData, settings: Settings) -> tuple[MonthlyUsage, list[OfferResult]]:
-    """Needs kWh and the bill period. Power (kVA) limits the system size when known."""
+def build_offers(bill: BillData, settings: Settings,
+                 max_panels: int | None = None) -> tuple[MonthlyUsage, list[OfferResult]]:
+    """Needs kWh and the bill period. Power (kVA) and the roof (max_panels) limit the system size when known."""
     kwh = bill.electricity_kwh.value
     if not kwh or not bill.period_start.value or not bill.period_end.value:
         raise ValidationError("La consommation (kWh) et la période de la facture sont nécessaires.")
@@ -22,7 +23,7 @@ def build_offers(bill: BillData, settings: Settings) -> tuple[MonthlyUsage, list
                           solar["monthly_consumption_factor"])
     max_kwp = bill.power_kva.value if reference.prosol()["max_kwp_equals_subscribed_kva"] else None
     options = size_options(sum(usage.kwh), reference.yield_for_region(settings.region),
-                           settings.panel_watt, max_kwp=max_kwp or None)
+                           settings.panel_watt, max_kwp=max_kwp or None, max_panels=max_panels)
     offers = [compute_offer(o, usage, settings, reference.tariffs(), reference.prosol(),
                             solar["monthly_production_share"]) for o in options]
     return usage, offers

@@ -1,7 +1,7 @@
 """Checks that the skeleton is wired correctly."""
 from solarpilot.db.connection import get_connection
 from solarpilot.output.whatsapp import wa_link
-from solarpilot.ui.components import format_dt
+from solarpilot.formatting import format_dt
 
 
 def test_database_creates_tables(tmp_path):

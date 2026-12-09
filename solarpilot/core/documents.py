@@ -26,7 +26,6 @@ DOC_LABELS = {
 }
 
 # Roof sent by the customer from their space (optional, not part of the STEG file).
-ROOF_360 = "roof_360"
 ROOF_SIDES = ["roof_front", "roof_back", "roof_left", "roof_right"]
 
 # What the customer must do for each document they send (shown in their space).

@@ -1,0 +1,15 @@
+# Never in the image: secrets, customers' data, real bills, local tools.
+.env
+storage/
+data/samples/
+benchmarks/results/
+# report, slides, video (a real bill, blurred): not needed to run
+docs/
+deploy/certs/
+.venv/
+web/node_modules/
+web/dist/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/

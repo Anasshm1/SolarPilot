@@ -1,0 +1,67 @@
+@startuml
+!include style.iuml
+hide circle
+hide methods
+class "Entreprise" as E {
+  nom
+  {field} adresse du site (slug)
+  {field} réglages (JSON)
+}
+class "MembreEquipe" as M {
+  nom
+  rôle : responsable | commercial
+  {field} mot de passe (haché + sel)
+  actif
+}
+class "Client" as C {
+  nom, téléphone, région
+  étape du dossier
+  jeton de l'espace client
+  commercial, source
+  prochaine action et date
+  date d'entrée dans l'étape
+}
+class "Devis" as O {
+  {field} facture lue (JSON)
+  kWc, panneaux, prix
+  subvention, économies
+  retour sur investissement
+  publié dans l'espace
+}
+class "Document" as D {
+  {field} type (CIN, contrat...)
+  envoyé par
+  contrôle : ok | à revoir
+  fichier
+}
+class "Message" as MS {
+  expéditeur
+  texte
+  à traiter par l'équipe
+}
+class "Probleme" as P {
+  type, texte, photo
+  résolu le
+}
+class "Avis" as A {
+  étoiles, texte
+  {field} statut (publié ou non)
+}
+class "Activite" as AC {
+  type, texte
+  acteur, date
+}
+E "1" *-- "*" M
+E "1" *-- "*" C
+C "1" *-- "*" O
+C "1" *-- "*" D
+C "1" *-- "*" MS
+C "1" *-- "*" P
+C "1" *-- "0..1" A
+C "1" *-- "*" AC
+note right of E
+  Chaque table porte le numéro
+  de son entreprise (company_id) :
+  plusieurs installateurs dans une base.
+end note
+@enduml

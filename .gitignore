@@ -2,6 +2,8 @@
 .env
 __pycache__/
 storage/
+web/node_modules/
+web/dist/
 *.pyc
 
 # Real STEG bills and their true values contain names and addresses: never publish them.
@@ -11,3 +13,13 @@ data/samples/
 # The AI's raw answers on the real bills, and the installers' contact list.
 benchmarks/results/**/raw.jsonl
 docs/interviews/contacts.csv
+
+# Certificates for deploy/ (private keys).
+deploy/certs/
+
+# demo video and the deck that embeds it: real STEG bill photo (personal data blurred), never pushed
+docs/video/
+docs/presentation/
+
+# Word lock files (a document open in Word)
+~$*

@@ -1,0 +1,32 @@
+@startuml
+!include style.iuml
+skinparam ArrowFontStyle plain
+skinparam ArrowFontColor #1e1e1e
+autonumber
+hide footbox
+actor "Commercial" as C
+participant "Écran Devis\n(CRM)" as P
+participant "Lecteur de facture\n(ai/bill_reader)" as BR
+participant "Client IA unique\n(llm/client)" as LLM
+database "Cache\n(empreinte)" as K
+participant "API Gemini\n(Google)" as G
+C -> P : photo de la facture STEG
+P -> BR : lire la facture
+BR -> LLM : consignes + photo + schéma JSON
+LLM -> LLM : réduire la photo
+LLM -> K : déjà lue ?
+alt facture déjà lue
+  K --> LLM : réponse gardée (aucun appel payé)
+else nouvelle facture
+  LLM -> G : HTTPS : photo + consignes + schéma
+  G --> LLM : champs en JSON
+  LLM -> K : garder la réponse
+end
+LLM --> BR : champs lus
+BR -> BR : vérifier : facture STEG ? complète ?\nrelevé estimé ? montants cohérents ?
+BR --> P : champs + alertes
+P --> C : champs à relire et corriger
+C -> P : valider, choisir une taille
+P -> P : calculer les tailles\net les économies
+P --> C : devis PDF + publication\ndans l'espace client
+@enduml

@@ -23,16 +23,19 @@ Separate site served next to the CRM, same database: `solarpilot/website/server.
 | What it does | Follows every customer from first contact to payment, in 7 steps, plus "Perdu". |
 | How | See the screens below. |
 
-| Screen | File | What it does |
+| Screen | File (in `web/src/`) | What it does |
 |---|---|---|
-| Connexion | `solarpilot/ui/state.py` | Sign-in card: account, password; first use creates the owner account. |
-| Aujourd'hui (home) | `app.py` | 4 numbers (to do, devis waiting, blocked files, signed), then the day's tasks. |
-| Clients | `pages/Customer_list.py` | Search and filters (kept when you open a client and come back). |
-| Tableau de bord | `pages/Dashboard.py` | Overview tab and details tab. |
-| Navigation | `solarpilot/ui/components.py` | Sidebar on a PC, bar at the bottom on a phone; PC screens use the full width. |
-| Fiche client | `pages/Customer.py` | The step and one main button. Call or send a WhatsApp in one tap. Documents, messages, history and details. |
-| Devis | `pages/Offer.py` | Makes a devis in 3 steps: Facture → Devis → Envoi. |
-| Réglages | `pages/Settings.py` | Company, website texts, team and account. |
+| Connexion | `pages/Login.jsx` | Sign-in card: account, password; first use creates the owner account. |
+| Aujourd'hui (home) | `pages/Today.jsx` | 4 numbers (devis waiting, blocked files, signed, reminders), the day's tasks, the agenda. |
+| Clients | `pages/Customers.jsx` | Search and filters (kept when you open a client and come back). |
+| Tableau de bord | `pages/Dashboard.jsx` | Overview tab and details tab. |
+| Navigation | `Layout.jsx` | Sidebar on a PC, bar at the bottom on a phone; PC screens use the full width. |
+| Fiche client | `pages/Customer.jsx` | The step and one main button. Call or send a WhatsApp in one tap. Documents, messages, history and details. |
+| Devis | `pages/NewOffer.jsx` | Makes a devis in 3 steps: Facture → Devis → Envoi. |
+| Réglages | `pages/Settings.jsx` | Company, website texts, team and account. |
+
+Every screen asks `solarpilot/api.py` (FastAPI) for its data and sends every change there as JSON (files: a form with
+the `X-SolarPilot` header). The screens hold no business rule: the API checks the session and calls `solarpilot/`.
 
 The 7 steps: Contact → Devis envoyé → Signé → Dossier complet → Déposé à la STEG → Installé → Payé.
 
@@ -40,11 +43,11 @@ The 7 steps: Contact → Devis envoyé → Signé → Dossier complet → Dépos
 
 | Question | Answer |
 |---|---|
-| Who uses it | The customer, through a private link sent on WhatsApp. No password. |
+| Who uses it | The customer, through a private link sent on WhatsApp, then a 4-digit code (the end of their phone number). No password. |
 | What it does | Shows where the file stands, and what the customer is waiting for or must still send. |
 | How | The customer sees the steps of their file and the documents still missing. They send a photo or PDF, and the AI checks it. They can download their devis and ask questions: the assistant answers simple ones, and the rest go to the installer. |
 
-Screen: `pages/Client.py`
+Screen: `web/src/pages/Space.jsx` (address `/Client?t=<link>`, the same as the links already sent).
 
 ## How the three parts connect
 
@@ -55,16 +58,20 @@ Screen: `pages/Client.py`
 ## Run it
 
 ```
+cd web; npm install; npm run build; cd ..        # once, and after each change of the screens
 .venv/Scripts/python -m scripts.start
 ```
 
-This starts the CRM (port 8502) and the website (port 8600) together; Ctrl+C stops both. Phones on the same Wi-Fi can open the website and the customer space. To start only one: `.venv/Scripts/streamlit run app.py --server.address 0.0.0.0` (CRM) or `.venv/Scripts/python -m solarpilot.website.server` (website).
+This starts the CRM (port 8502) and the website (port 8600) together; Ctrl+C stops both. Phones on the same Wi-Fi can open the website and the customer space. To start only one: `.venv/Scripts/python -m uvicorn solarpilot.api:app --host 0.0.0.0 --port 8502` (CRM) or `.venv/Scripts/python -m solarpilot.website.server` (website). While changing the screens: `cd web; npm run dev` (port 5173, it sends `/api` to the server on 8502).
 
+- HTTPS: set `SOLARPILOT_SSL_CERT` and `SOLARPILOT_SSL_KEY` (PEM files) before `scripts.start`; both servers then refuse plain HTTP and the links use https.
+- Backup: `.venv/Scripts/python -m scripts.backup <folder>` makes a dated ZIP (database + files) and keeps the last 14. Daily schedule: see `scripts/backup.py`.
 - Demo data (13 fictional customers): `python scripts/demo_data.py`. To remove it, add `--remove`.
-- Tests: `PYTHONPATH=. .venv/Scripts/python -m pytest -q`
+- Tests: `PYTHONPATH=. .venv/Scripts/python -m pytest -q` (the API is tested in `tests/test_api.py`)
+- Data folder: `SOLARPILOT_STORAGE` (default `storage/`). Port: `SOLARPILOT_PORT` (default 8502).
 
 ## Stack
 
-Python 3.11, Streamlit, SQLite and pytest. Bills and documents are read by Gemini (free tier), so use only fictional or masked documents. The business logic is in `solarpilot/`, kept separate from the screens in `pages/`.
+React 18 (Vite) for the screens, FastAPI for the API, Tornado for the website, SQLite, and pytest. Bills and documents are read by Gemini (free tier), so use only fictional or masked documents. The business logic is in `solarpilot/`, kept separate from the screens in `web/`. A full copy of the code from before the move to React is in `solarpilot_sauvegarde_avant_suppression_v1_2026-12-09.zip` on the Desktop, and the last commit (`f751cdb`) has the Streamlit version.
 
-More detail: `docs/architecture.md` and `docs/code_architecture.md`.
+More detail: `docs/explication_code_v2.pdf` (architecture, role of every file, API, security).

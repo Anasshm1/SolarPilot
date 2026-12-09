@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>SolarPilot v2 - Explication du code</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d1d1b; }
+h1 { font-size: 20pt; margin: 0 0 6pt; border-bottom: 3px solid #F97316; padding-bottom: 4pt; break-before: page; }
+h2 { font-size: 13.5pt; margin: 16pt 0 5pt; color: #7a3a06; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+p { margin: 4pt 0 6pt; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid #c9c2b8; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+th { background: #fbeee0; }
+td:first-child { white-space: nowrap; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f4f1ec; padding: 0 2pt; border-radius: 2pt; }
+pre { font-family: Consolas, monospace; font-size: 8.6pt; line-height: 1.35; background: #f7f5f1; border: 1px solid #ddd6cc; border-left: 3px solid #F97316; padding: 6pt 8pt; white-space: pre-wrap; break-inside: avoid; margin: 5pt 0 9pt; }
+figure { margin: 8pt 0 12pt; break-inside: avoid; text-align: center; }
+figure svg { max-width: 100%; height: auto; }
+figcaption { font-size: 9pt; color: #555; margin-top: 3pt; }
+.box { border: 1px solid #e2c9ad; background: #fdf6ee; padding: 6pt 9pt; margin: 8pt 0; break-inside: avoid; }
+.warn { border-color: #d9a3a3; background: #fbf0f0; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+.cover h1 { border: none; font-size: 30pt; break-before: auto; }
+.cover .sub { font-size: 14pt; color: #555; }
+.cover .bar { width: 60mm; height: 5px; background: #F97316; margin: 12pt 0; }
+.toc li { margin: 3pt 0; font-size: 11.5pt; }
+.small { font-size: 9pt; color: #555; }
+.qa h3 { color: #7a3a06; }
+.qa p { margin-left: 10pt; }
+svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+</defs></svg>
+
+<section class="cover">
+<h1>SolarPilot</h1>
+<div class="bar"></div>
+<div class="sub">Explication du code, version 2 : FastAPI + React</div>
+<p class="small" style="margin-top:14pt">Architecture, rôle de chaque fichier, API, écrans, données, sécurité, lancement et tests.<br>
+État du code au 9 décembre 2026.</p>
+</section>
+
+<h1>Sommaire</h1>
+<ol class="toc">
+<li>Ce qui change en version 2</li>
+<li>Les notions de base</li>
+<li>Architecture générale</li>
+<li>Le trajet d'une action, de l'écran à la base</li>
+<li>Rôle de chaque fichier</li>
+<li>L'API : toutes les routes</li>
+<li>Les écrans React</li>
+<li>Les données</li>
+<li>Sécurité</li>
+<li>Lancer, tester, déployer</li>
+<li>Limites connues</li>
+<li>Questions possibles du jury</li>
+</ol>
+
+<h2>Chiffres du code</h2>
+<table>
+<tr><th>Partie</th><th>Langage</th><th>Lignes</th></tr>
+<tr><td>API (<code>solarpilot/api.py</code>)</td><td>Python, FastAPI</td><td>1 497</td></tr>
+<tr><td>Cœur métier (reste du paquet <code>solarpilot/</code>)</td><td>Python, SQL, HTML</td><td>3 139</td></tr>
+<tr><td>Écrans (<code>web/src/</code>)</td><td>JavaScript (React), CSS</td><td>1 822</td></tr>
+<tr><td>Tests (<code>tests/</code>, 13 fichiers)</td><td>Python, pytest</td><td>1 992 (183 tests, tous réussis)</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>1. Ce qui change en version 2</h1>
+<p>La version 1 utilisait Streamlit : un seul programme Python qui calcule et dessine les écrans. Streamlit est rapide pour un prototype, mais il relance tout le script à chaque clic, garde une connexion ouverte par visiteur et laisse peu de contrôle sur l'affichage.</p>
+<p>La version 2 sépare les deux rôles :</p>
+<table>
+<tr><th>Rôle</th><th>Version 1</th><th>Version 2</th></tr>
+<tr><td>Écrans</td><td>Streamlit (<code>app.py</code>, <code>pages/</code>, <code>solarpilot/ui/</code>)</td><td>React 18 (<code>web/</code>), construit par Vite en fichiers statiques</td></tr>
+<tr><td>Logique et accès aux données</td><td>Appelés directement depuis les pages Streamlit</td><td>Une API HTTP en FastAPI (<code>solarpilot/api.py</code>) qui répond en JSON</td></tr>
+<tr><td>Règles métier (calculs, étapes, IA, PDF)</td><td><code>solarpilot/core</code>, <code>db</code>, <code>ai</code>, <code>llm</code>, <code>output</code></td><td>Les mêmes, sans changement</td></tr>
+<tr><td>Site vitrine</td><td>Tornado, port 8600</td><td>Le même</td></tr>
+<tr><td>Port du CRM et de l'espace client</td><td>8502</td><td>8502 : les liens déjà envoyés sur WhatsApp marchent toujours</td></tr>
+<tr><td>Connexion</td><td>WebSocket Streamlit permanent</td><td>Requêtes HTTP courtes, cookie de session HttpOnly</td></tr>
+</table>
+<div class="box"><b>Principe :</b> les écrans React ne contiennent aucune règle métier. Ils affichent ce que l'API renvoie et lui envoient ce que l'utilisateur tape. Tous les calculs (taille de l'installation, subvention PROSOL, économies) restent en Python, dans le code déjà testé de la version 1.</div>
+<p>Supprimés : <code>app.py</code>, <code>pages/</code>, <code>solarpilot/ui/</code>, <code>.streamlit/</code>, <code>tests/test_screens.py</code>. Une sauvegarde ZIP complète a été faite avant la suppression, et le commit <code>f751cdb</code> contient encore la version 1.</p>
+
+<!-- ============================================================ -->
+<h1>2. Les notions de base</h1>
+
+<h2>2.1 HTTP, API et JSON</h2>
+<p>Le navigateur envoie une <b>requête</b> (méthode + adresse + éventuellement un corps) et le serveur renvoie une <b>réponse</b> (un code + un corps). Une <b>API</b> est un ensemble d'adresses qui renvoient des données au lieu de pages. Ici, les données sont en <b>JSON</b>.</p>
+<pre>POST /api/login                      la requête : méthode + adresse
+Content-Type: application/json
+{"member_id": 1, "password": "..."}  le corps
+
+200 OK                               la réponse : code
+Set-Cookie: sp_session=...; HttpOnly; SameSite=Lax
+{"ok": true}</pre>
+<table>
+<tr><th>Méthode</th><th>Usage dans SolarPilot</th></tr>
+<tr><td>GET</td><td>Lire : la liste des clients, une fiche, le tableau de bord</td></tr>
+<tr><td>POST</td><td>Agir : se connecter, créer un devis, envoyer un fichier, changer d'étape</td></tr>
+<tr><td>PUT</td><td>Modifier une fiche client</td></tr>
+</table>
+<table>
+<tr><th>Code</th><th>Sens</th></tr>
+<tr><td>200</td><td>Réussi</td></tr>
+<tr><td>400 / 422</td><td>Données refusées (champ manquant, valeur hors limites)</td></tr>
+<tr><td>401</td><td>Pas connecté, ou code de l'espace client non saisi</td></tr>
+<tr><td>403</td><td>Connecté, mais pas le droit (un commercial sur les réglages)</td></tr>
+<tr><td>404</td><td>N'existe pas, ou appartient à un autre client</td></tr>
+<tr><td>413 / 415</td><td>Fichier trop lourd / format de requête refusé</td></tr>
+<tr><td>429</td><td>Trop d'essais aujourd'hui (quota)</td></tr>
+</table>
+
+<h2>2.2 FastAPI</h2>
+<p>FastAPI est un cadre Python pour écrire une API. Chaque route est une fonction Python décorée :</p>
+<pre>@app.get("/api/customers/{customer_id}")
+def customer_page(customer_id: int, request: Request, conn=DB):
+    member(request)                         # 401 si pas connecté
+    c = find_customer(conn, customer_id)    # 404 si absent ou d'une autre entreprise
+    return customer_payload(conn, c)        # converti en JSON automatiquement</pre>
+<p>FastAPI vérifie les types des données reçues avec <b>Pydantic</b>. Par exemple, un montant négatif est refusé avec un code 422 avant d'arriver au code. FastAPI est lancé par <b>uvicorn</b>, le serveur HTTP.</p>
+
+<h2>2.3 React et l'application d'une seule page</h2>
+<p>React construit l'écran à partir de <b>composants</b> : des fonctions JavaScript qui renvoient du HTML selon un <b>état</b>. Quand l'état change (une réponse de l'API arrive, l'utilisateur clique), React met à jour seulement ce qui a changé.</p>
+<p>Le navigateur télécharge une seule fois <code>index.html</code> et le JavaScript. Ensuite, <b>React Router</b> change d'écran sans recharger la page (<code>/clients</code>, <code>/devis</code>…). Les données arrivent par des appels à l'API.</p>
+
+<h2>2.4 Vite : développement et construction</h2>
+<table>
+<tr><th>Commande</th><th>Rôle</th></tr>
+<tr><td><code>npm run dev</code></td><td>Serveur de développement (port 5173), qui recharge l'écran à chaque modification. Il renvoie les appels <code>/api</code> vers FastAPI sur 8502.</td></tr>
+<tr><td><code>npm run build</code></td><td>Construit <code>web/dist/</code> : un <code>index.html</code> et des fichiers JS et CSS compressés. C'est ce que FastAPI sert en production.</td></tr>
+</table>
+
+<h2>2.5 Cookie de session HttpOnly</h2>
+<p>Après la connexion, le serveur crée un jeton aléatoire, le garde en mémoire avec l'identité de la personne, et l'envoie dans un cookie :</p>
+<table>
+<tr><th>Attribut du cookie</th><th>Ce qu'il apporte</th></tr>
+<tr><td>HttpOnly</td><td>Le JavaScript de la page ne peut pas lire le cookie : un script injecté ne peut pas voler la session.</td></tr>
+<tr><td>SameSite=Lax</td><td>Le navigateur n'envoie pas le cookie quand un autre site soumet un formulaire vers SolarPilot.</td></tr>
+<tr><td>Secure</td><td>Ajouté automatiquement quand le site est servi en HTTPS : le cookie ne passe jamais en clair.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>3. Architecture générale</h1>
+
+<h2>3.1 Qui tourne où</h2>
+<figure>
+<svg viewBox="0 0 720 400" width="720" height="400">
+  <rect x="10" y="20" width="150" height="56" rx="6" fill="#fff" stroke="#333"/>
+  <text x="85" y="44" text-anchor="middle" font-size="12" font-weight="bold">Installateur</text>
+  <text x="85" y="62" text-anchor="middle" font-size="10">PC ou téléphone</text>
+  <rect x="10" y="150" width="150" height="56" rx="6" fill="#fff" stroke="#333"/>
+  <text x="85" y="174" text-anchor="middle" font-size="12" font-weight="bold">Client final</text>
+  <text x="85" y="192" text-anchor="middle" font-size="10">lien WhatsApp + code</text>
+  <rect x="10" y="290" width="150" height="56" rx="6" fill="#fff" stroke="#333"/>
+  <text x="85" y="314" text-anchor="middle" font-size="12" font-weight="bold">Visiteur</text>
+  <text x="85" y="332" text-anchor="middle" font-size="10">site vitrine</text>
+
+  <rect x="225" y="10" width="250" height="215" rx="8" fill="#fdf6ee" stroke="#c2570c"/>
+  <text x="350" y="30" text-anchor="middle" font-size="12" font-weight="bold">Port 8502 : uvicorn + FastAPI</text>
+  <rect x="240" y="42" width="220" height="40" rx="4" fill="#fff" stroke="#999"/>
+  <text x="350" y="60" text-anchor="middle" font-size="10.5">web/dist : écrans React (fichiers)</text>
+  <text x="350" y="74" text-anchor="middle" font-size="9.5" fill="#555">/  /clients  /devis  /Client?t=…</text>
+  <rect x="240" y="92" width="220" height="40" rx="4" fill="#fff" stroke="#999"/>
+  <text x="350" y="110" text-anchor="middle" font-size="10.5">solarpilot/api.py : routes /api/…</text>
+  <text x="350" y="124" text-anchor="middle" font-size="9.5" fill="#555">session, droits, quotas, fichiers</text>
+  <rect x="240" y="142" width="220" height="72" rx="4" fill="#fff" stroke="#999"/>
+  <text x="350" y="160" text-anchor="middle" font-size="10.5">Cœur métier (Python)</text>
+  <text x="350" y="176" text-anchor="middle" font-size="9.5" fill="#555">core : calculs, étapes</text>
+  <text x="350" y="190" text-anchor="middle" font-size="9.5" fill="#555">db : SQL   ai, llm : IA</text>
+  <text x="350" y="204" text-anchor="middle" font-size="9.5" fill="#555">output : PDF, WhatsApp</text>
+
+  <rect x="225" y="270" width="250" height="90" rx="8" fill="#fdf6ee" stroke="#c2570c"/>
+  <text x="350" y="292" text-anchor="middle" font-size="12" font-weight="bold">Port 8600 : Tornado</text>
+  <text x="350" y="312" text-anchor="middle" font-size="10">solarpilot/website/server.py</text>
+  <text x="350" y="328" text-anchor="middle" font-size="9.5" fill="#555">page, formulaire de contact,</text>
+  <text x="350" y="342" text-anchor="middle" font-size="9.5" fill="#555">demande du lien de l'espace</text>
+
+  <rect x="545" y="120" width="165" height="92" rx="6" fill="#fff" stroke="#333"/>
+  <text x="627" y="142" text-anchor="middle" font-size="12" font-weight="bold">storage/</text>
+  <text x="627" y="160" text-anchor="middle" font-size="10">solarpilot.db (SQLite WAL)</text>
+  <text x="627" y="176" text-anchor="middle" font-size="10">uploads/ : documents</text>
+  <text x="627" y="192" text-anchor="middle" font-size="10">pdf/ : devis</text>
+  <text x="627" y="206" text-anchor="middle" font-size="10">llm_cache/ : réponses IA</text>
+
+  <rect x="545" y="20" width="165" height="56" rx="6" fill="#fff" stroke="#333" stroke-dasharray="4 3"/>
+  <text x="627" y="44" text-anchor="middle" font-size="11" font-weight="bold">Gemini (Google)</text>
+  <text x="627" y="62" text-anchor="middle" font-size="9.5">lecture facture, documents</text>
+
+  <line x1="160" y1="48" x2="223" y2="60" stroke="#333" marker-end="url(#a)"/>
+  <line x1="160" y1="178" x2="223" y2="100" stroke="#333" marker-end="url(#a)"/>
+  <line x1="160" y1="318" x2="223" y2="315" stroke="#333" marker-end="url(#a)"/>
+  <line x1="475" y1="170" x2="543" y2="166" stroke="#333" marker-end="url(#a)"/>
+  <line x1="475" y1="312" x2="560" y2="214" stroke="#333" marker-end="url(#a)"/>
+  <line x1="475" y1="110" x2="543" y2="56" stroke="#333" stroke-dasharray="4 3" marker-end="url(#a)"/>
+</svg>
+<figcaption>Figure 1. Deux serveurs Python lisent la même base. Seules les images de factures et de documents partent vers l'IA.</figcaption>
+</figure>
+<p>En production (<code>deploy/</code>), Nginx se place devant, en HTTPS. Il répartit les navigateurs entre plusieurs copies de l'API, et un cookie <code>sp_node</code> garde chaque navigateur sur la même copie.</p>
+
+<h2>3.2 Les couches du code</h2>
+<table>
+<tr><th>Couche</th><th>Dossier</th><th>Règle</th></tr>
+<tr><td>Présentation</td><td><code>web/src/</code></td><td>Affiche et envoie. Aucun calcul métier.</td></tr>
+<tr><td>API</td><td><code>solarpilot/api.py</code></td><td>Vérifie qui appelle, les droits, les quotas et les fichiers, puis appelle le métier et met en forme la réponse.</td></tr>
+<tr><td>Métier</td><td><code>core/</code>, <code>ai/</code>, <code>output/</code></td><td>Calculs purs, testés à la main. <code>core/</code> ne lit aucun fichier : il reçoit les tarifs en argument.</td></tr>
+<tr><td>Données</td><td><code>db/</code>, <code>files.py</code></td><td>Seul endroit où l'on écrit du SQL. Chaque requête filtre par entreprise.</td></tr>
+<tr><td>Accès IA</td><td><code>llm/</code></td><td>Une seule classe, <code>LLMClient</code>, pour tous les fournisseurs, avec cache et nouvelles tentatives.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>4. Le trajet d'une action, de l'écran à la base</h1>
+<h2>Exemple : créer un devis depuis une photo de facture</h2>
+<figure>
+<svg viewBox="0 0 720 380" width="720" height="380">
+  <g font-size="11" font-weight="bold" text-anchor="middle">
+    <rect x="10" y="8" width="120" height="30" rx="4" fill="#fbeee0" stroke="#333"/><text x="70" y="28">NewOffer.jsx</text>
+    <rect x="160" y="8" width="120" height="30" rx="4" fill="#fbeee0" stroke="#333"/><text x="220" y="28">api.py</text>
+    <rect x="310" y="8" width="120" height="30" rx="4" fill="#fbeee0" stroke="#333"/><text x="370" y="28">ai/bill_reader</text>
+    <rect x="460" y="8" width="120" height="30" rx="4" fill="#fbeee0" stroke="#333"/><text x="520" y="28">core/offer</text>
+    <rect x="600" y="8" width="110" height="30" rx="4" fill="#fbeee0" stroke="#333"/><text x="655" y="28">db + output</text>
+  </g>
+  <g stroke="#aaa" stroke-dasharray="3 3"><line x1="70" y1="38" x2="70" y2="370"/><line x1="220" y1="38" x2="220" y2="370"/><line x1="370" y1="38" x2="370" y2="370"/><line x1="520" y1="38" x2="520" y2="370"/><line x1="655" y1="38" x2="655" y2="370"/></g>
+  <g font-size="9.5" stroke="#333">
+    <line x1="70" y1="65" x2="218" y2="65" marker-end="url(#a)"/>
+    <line x1="220" y1="95" x2="368" y2="95" marker-end="url(#a)"/>
+    <line x1="370" y1="125" x2="222" y2="125" marker-end="url(#a)"/>
+    <line x1="220" y1="155" x2="518" y2="155" marker-end="url(#a)"/>
+    <line x1="520" y1="185" x2="222" y2="185" marker-end="url(#a)"/>
+    <line x1="220" y1="210" x2="72" y2="210" marker-end="url(#a)"/>
+    <line x1="70" y1="250" x2="218" y2="250" marker-end="url(#a)"/>
+    <line x1="220" y1="280" x2="653" y2="280" marker-end="url(#a)"/>
+    <line x1="655" y1="310" x2="222" y2="310" marker-end="url(#a)"/>
+    <line x1="220" y1="340" x2="72" y2="340" marker-end="url(#a)"/>
+  </g>
+  <g font-size="9.5" fill="#1d1d1b" stroke="none">
+    <text x="76" y="60">POST /api/offer/read (photo)</text>
+    <text x="226" y="90">read_bill() : Gemini, avec cache</text>
+    <text x="226" y="120">BillData + champs douteux</text>
+    <text x="226" y="150">build_offers() : 3 tailles, subvention</text>
+    <text x="226" y="180">options chiffrées</text>
+    <text x="76" y="205">{bill, line, options, check}</text>
+    <text x="76" y="245">POST /api/offers {bill, choice, nom}</text>
+    <text x="226" y="275">save_offer() + build_offer_pdf() + offer_message()</text>
+    <text x="226" y="305">client fusionné, PDF, lien WhatsApp</text>
+    <text x="76" y="335">{customer_id, offer_id, whatsapp}</text>
+  </g>
+</svg>
+<figcaption>Figure 2. L'écran envoie la photo, puis le choix. Le serveur fait tous les calculs. La facture lue revient à l'écran et repart telle quelle à l'étape suivante.</figcaption>
+</figure>
+<p>Points importants de ce trajet :</p>
+<ul>
+<li>Si l'IA ne lit pas la facture (photo floue, quota atteint, pas de clé API), l'écran propose « Taper les chiffres » : le devis reste possible sans IA.</li>
+<li>La même photo n'est jamais payée deux fois : <code>llm/cache.py</code> garde la réponse.</li>
+<li>Si le téléphone saisi correspond déjà à un client, le devis s'ajoute à sa fiche (<code>merged</code>), sans doublon.</li>
+<li>Le lien WhatsApp ne contient le lien de l'espace client qu'une fois l'étude publiée.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1>5. Rôle de chaque fichier</h1>
+
+<h2>5.1 Racine du projet</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>README.md</code></td><td>Présentation, commandes de lancement, tableau des écrans, pile technique.</td></tr>
+<tr><td><code>SolarPilot_Summary.md</code></td><td>Résumé du produit en une page.</td></tr>
+<tr><td><code>requirements.txt</code></td><td>Dépendances Python aux versions figées : fastapi, uvicorn, python-multipart, tornado, fpdf2, pillow, httpx, google-genai, pytest.</td></tr>
+<tr><td><code>.env.example</code></td><td>Modèle du fichier <code>.env</code> : clés API, fournisseur et modèle d'IA, adresse publique. Le vrai <code>.env</code> n'est jamais publié.</td></tr>
+<tr><td><code>.gitignore</code></td><td>Ce que Git ignore : <code>.env</code>, <code>storage/</code> (données clients), <code>web/node_modules/</code>, <code>web/dist/</code>, vidéo et diaporama.</td></tr>
+<tr><td><code>.dockerignore</code></td><td>Ce qui n'entre jamais dans l'image Docker : secrets, données, <code>docs/</code>, factures d'exemple.</td></tr>
+</table>
+
+<h2>5.2 <code>web/</code> : les écrans React</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>package.json</code></td><td>Dépendances JavaScript aux versions exactes : react 18.3.1, react-router-dom 6.30.6, vite 5.4.21. Commandes <code>dev</code> et <code>build</code>.</td></tr>
+<tr><td><code>package-lock.json</code></td><td>Versions exactes de toutes les sous-dépendances, pour que <code>npm ci</code> installe toujours la même chose.</td></tr>
+<tr><td><code>vite.config.js</code></td><td>Configuration de Vite. En développement, envoie les appels <code>/api</code> vers FastAPI (port 8502).</td></tr>
+<tr><td><code>index.html</code></td><td>La seule page HTML. Contient la balise où React dessine l'application.</td></tr>
+<tr><td><code>src/main.jsx</code></td><td>Point d'entrée. Déclare les routes : <code>/</code>, <code>/clients</code>, <code>/clients/:id</code>, <code>/tableau</code>, <code>/devis</code>, <code>/reglages</code> (CRM), et <code>/Client</code> (espace client).</td></tr>
+<tr><td><code>src/api.js</code></td><td>Tous les appels au serveur : <code>api.get</code>, <code>api.post</code>, <code>api.upload</code>. Ajoute l'en-tête <code>X-SolarPilot</code> aux envois de fichiers et transforme les erreurs en messages. Contient aussi <code>useLoad</code> (charger des données) et <code>useTitle</code> (titre de l'onglet).</td></tr>
+<tr><td><code>src/Layout.jsx</code></td><td>Le cadre du CRM : l'écran de connexion tant qu'il n'y a pas de session, puis la navigation (barre latérale sur PC, barre en bas sur téléphone).</td></tr>
+<tr><td><code>src/ui.jsx</code></td><td>Petits composants partagés : pastilles de statut, étapes, chiffres clés, tableaux, calendrier, menus, champ de formulaire, messages d'alerte, visionneuse 360°.</td></tr>
+<tr><td><code>src/theme.css</code></td><td>Le style : fond crème, cartes blanches, orange solaire réservé à l'action principale, texte foncé sur le bouton principal. Mise en page téléphone.</td></tr>
+</table>
+
+<h3>Les écrans (<code>web/src/pages/</code>)</h3>
+<table>
+<tr><th>Fichier</th><th>Adresse</th><th>Rôle</th></tr>
+<tr><td><code>Login.jsx</code></td><td>(toute page CRM sans session)</td><td>Choisir son nom et taper son mot de passe. À la première utilisation, création du compte du responsable.</td></tr>
+<tr><td><code>Today.jsx</code></td><td><code>/</code></td><td>« Aujourd'hui » : les tâches du jour, les relances, les questions des clients, dans l'ordre d'urgence.</td></tr>
+<tr><td><code>Customers.jsx</code></td><td><code>/clients</code></td><td>Tous les clients : recherche, filtre par étape, « mes clients », les plus chauds en premier. Ajout d'un contact.</td></tr>
+<tr><td><code>Customer.jsx</code></td><td><code>/clients/:id</code></td><td>La fiche : étape et prochaine action, devis, documents PROSOL (vérification, ajout, photo 360° du toit, ZIP du dossier), messages, historique, informations.</td></tr>
+<tr><td><code>NewOffer.jsx</code></td><td><code>/devis</code></td><td>Le devis en 3 étapes : Facture (photo lue par l'IA ou chiffres tapés), Devis (3 tailles), Envoi (publier, WhatsApp, PDF).</td></tr>
+<tr><td><code>Dashboard.jsx</code></td><td><code>/tableau</code></td><td>Tableau de bord : nouveaux contacts, devis, signatures, dossiers bloqués, sources, pertes, délais. Le tableau par commercial est réservé au responsable.</td></tr>
+<tr><td><code>Settings.jsx</code></td><td><code>/reglages</code></td><td>Réglages : Entreprise (nom, logo, prix), Site (couleurs, textes, photos), Équipe (ajout, mot de passe, désactivation), Compte. Un commercial ne voit que son compte.</td></tr>
+<tr><td><code>Space.jsx</code></td><td><code>/Client?t=…</code></td><td>L'espace du client final : code d'accès, avancement, envoi de la facture, du toit et des papiers, étude, acceptation, questions, problème après la pose, avis, parrainage.</td></tr>
+</table>
+
+<h2>5.3 <code>solarpilot/api.py</code> : l'API</h2>
+<p>Un seul fichier, organisé par sections :</p>
+<table>
+<tr><th>Section</th><th>Contenu</th></tr>
+<tr><td>Garde (middleware <code>guard</code>)</td><td>Chaque écriture doit être en JSON, ou un envoi de fichiers avec l'en-tête <code>X-SolarPilot: 1</code>. Taille maximale 64 Mo. Ajoute les en-têtes de sécurité à chaque réponse.</td></tr>
+<tr><td>Sessions</td><td><code>open_session</code>, <code>member</code> : crée et vérifie le cookie, durée 12 heures. <code>owner</code> réserve une route au responsable.</td></tr>
+<tr><td>Fichiers reçus</td><td><code>read_upload</code>, <code>store</code>, <code>receive</code> : lisent au plus la taille permise, refusent les photos floues ou trop petites, comptent le quota, enregistrent.</td></tr>
+<tr><td>Connexion</td><td><code>/api/session</code>, <code>/api/login</code>, <code>/api/first-account</code>, <code>/api/logout</code>. Blocage après 20 échecs dans la journée.</td></tr>
+<tr><td>Aujourd'hui, clients, fiche</td><td>Listes, fiche, étapes, notes, messages, documents, problèmes, avis, ZIP, PDF.</td></tr>
+<tr><td>Devis</td><td><code>bill_in</code> et <code>bill_out</code> (aller-retour de la facture), <code>offer_view</code> (les options), routes <code>/api/offer/*</code> et <code>/api/offers</code>.</td></tr>
+<tr><td>Tableau de bord, réglages, équipe</td><td>Chiffres de <code>db/metrics.py</code>, réglages de l'entreprise et du site, comptes.</td></tr>
+<tr><td>Espace client</td><td>Routes <code>/api/space/{token}/…</code>. Rien sans le code (les 4 derniers chiffres du téléphone), 5 essais par jour.</td></tr>
+<tr><td>Écrans</td><td>La dernière route sert <code>web/dist</code>. Une adresse inconnue renvoie <code>index.html</code>, et React affiche le bon écran. Aucun fichier hors de <code>dist/</code> n'est servi.</td></tr>
+</table>
+<p>La description interactive de l'API (<code>/docs</code>) est fermée par défaut. Elle s'ouvre avec <code>SOLARPILOT_API_DOCS=1</code>, utile pour la montrer au jury.</p>
+
+<h2>5.4 <code>solarpilot/core/</code> : les règles métier</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>usage.py</code></td><td>Estime 12 mois de consommation à partir d'une facture, avec des coefficients par mois (climatisation en été).</td></tr>
+<tr><td><code>sizing.py</code></td><td>Taille de l'installation : nombre de panneaux et kWc pour couvrir une part de la consommation. Limitée par la puissance souscrite et le toit.</td></tr>
+<tr><td><code>finance.py</code></td><td>Tarifs STEG par tranches, montant d'une facture, subvention PROSOL, économies, retour sur investissement.</td></tr>
+<tr><td><code>offer.py</code></td><td>Enchaîne usage, taille et finance pour donner les options (Petit, Moyen, Conseillé). Donne aussi une fourchette d'économies pour l'espace client, jamais un prix.</td></tr>
+<tr><td><code>stages.py</code></td><td>Les 7 étapes d'un client (contact, devis envoyé, signé, dossier complet, déposé à la STEG, installé, payé), plus « perdu ». Pour chacune : libellé, explication pour le client, qui doit agir, message WhatsApp.</td></tr>
+<tr><td><code>documents.py</code></td><td>Liste officielle des documents du dossier PROSOL Elec Économique (STEG, octobre 2025), dans l'ordre de dépôt.</td></tr>
+<tr><td><code>leads.py</code></td><td>Classe les contacts en chaud, tiède, froid, par des règles simples et sans IA.</td></tr>
+</table>
+
+<h2>5.5 <code>solarpilot/db/</code> : la base de données</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>schema.sql</code></td><td>Les 10 tables (voir chapitre 8).</td></tr>
+<tr><td><code>connection.py</code></td><td>Ouvre SQLite en mode WAL (lectures pendant les écritures), crée les tables au premier lancement, met à jour les anciennes bases.</td></tr>
+<tr><td><code>repositories.py</code></td><td>Toutes les lectures et écritures, table par table. Chaque changement sur un client écrit une ligne d'historique avec le nom de la personne (<code>set_actor</code>). Gère aussi les quotas journaliers.</td></tr>
+<tr><td><code>metrics.py</code></td><td>Chiffres du tableau de bord, en lecture seule, sur des périodes glissantes (30 jours comparés aux 30 précédents).</td></tr>
+</table>
+
+<h2>5.6 <code>solarpilot/ai/</code> et <code>solarpilot/llm/</code> : l'intelligence artificielle</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>ai/bill_reader.py</code></td><td>Lit une facture STEG depuis une photo : consommation, période, puissance. Vérifie la cohérence (dates inversées, une seule tranche) et signale les champs douteux.</td></tr>
+<tr><td><code>ai/paperwork.py</code></td><td>Vérifie un document du dossier : bon document, lisible, complet, signé, au bon nom. L'IA aide, les règles décident, l'installateur a le dernier mot.</td></tr>
+<tr><td><code>ai/agent.py</code></td><td>Assistant de l'espace client, sans IA : les prix, négociations et réclamations partent vers l'équipe. « Où en est mon dossier ? » est répondu depuis l'étape.</td></tr>
+<tr><td><code>ai/rag.py</code></td><td>Recherche par mots-clés (pondération IDF) dans la FAQ PROSOL, en Python pur, sans base vectorielle.</td></tr>
+<tr><td><code>llm/client.py</code></td><td><code>LLMClient</code> : la seule porte vers une IA. Choisit le modèle, appelle, analyse le JSON reçu.</td></tr>
+<tr><td><code>llm/providers.py</code></td><td>Un adaptateur par fournisseur (Google Gemini, Anthropic, OpenAI, Mistral). Nouvelles tentatives sur les erreurs temporaires seulement.</td></tr>
+<tr><td><code>llm/cache.py</code></td><td>Garde chaque réponse sous une empreinte du document et du prompt : un même document n'est jamais payé deux fois.</td></tr>
+<tr><td><code>llm/images.py</code></td><td>Prépare les photos : rotation selon l'EXIF, réduction de taille, format accepté. Les PDF partent tels quels.</td></tr>
+<tr><td><code>llm/prompts.py</code></td><td>Charge les textes de <code>prompts/</code>.</td></tr>
+</table>
+
+<h2>5.7 <code>solarpilot/output/</code> : ce qui sort vers le client</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>offer_pdf.py</code></td><td>Le devis en PDF, une page A4, avec fpdf2.</td></tr>
+<tr><td><code>whatsapp.py</code></td><td>Les messages et les liens <code>wa.me</code> (gratuits, sans API payante) : devis, relance, changement d'étape, lien et code de l'espace.</td></tr>
+</table>
+
+<h2>5.8 Autres modules de <code>solarpilot/</code></h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>config.py</code></td><td>Chemins (<code>SOLARPILOT_STORAGE</code>), variables d'environnement, quotas journaliers, durée de conservation des documents, sources de contacts.</td></tr>
+<tr><td><code>models.py</code></td><td>Les structures de données partagées : <code>BillData</code>, <code>Customer</code>, <code>Settings</code>, <code>Member</code>, <code>OfferResult</code>, <code>DocumentCheck</code>…</td></tr>
+<tr><td><code>files.py</code></td><td>Fichiers reçus : vérifie le type réel et la taille, refuse les photos floues, détecte les photos 360° (format 2:1), range par entreprise et par client sans le nom du client, fait le ZIP du dossier, supprime les vieilles données.</td></tr>
+<tr><td><code>security.py</code></td><td>Mots de passe hachés avec PBKDF2-SHA256, un sel aléatoire et 200 000 itérations. Jamais stockés en clair.</td></tr>
+<tr><td><code>network.py</code></td><td>Port du CRM (<code>SOLARPILOT_PORT</code>, 8502 par défaut) et adresse vue depuis un téléphone. Sur un PC de démo, l'adresse Wi-Fi est retrouvée à chaque lien.</td></tr>
+<tr><td><code>reference.py</code></td><td>Charge les fichiers de référence de <code>data/</code> : tarifs, règles PROSOL, ensoleillement, réglages par défaut.</td></tr>
+<tr><td><code>formatting.py</code></td><td>Formats en français : dates, prénom, téléphone.</td></tr>
+<tr><td><code>errors.py</code></td><td>Les erreurs de l'application : IA indisponible, image illisible, données invalides.</td></tr>
+<tr><td><code>website/server.py</code></td><td>Le site vitrine en Tornado : page de l'installateur, chiffres mesurés, avis publiés, formulaire de contact (crée un contact dans le CRM), demande du lien de l'espace client. Jamais de prix.</td></tr>
+<tr><td><code>website/site.html</code></td><td>Le modèle HTML du site, rempli avec les réglages de l'onglet Site.</td></tr>
+</table>
+
+<h2>5.9 <code>data/</code> et <code>prompts/</code></h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>data/tariffs.json</code></td><td>Tarifs STEG par tranche.</td></tr>
+<tr><td><code>data/prosol.json</code></td><td>Règles de subvention PROSOL, avec leur source.</td></tr>
+<tr><td><code>data/solar.json</code></td><td>Production solaire par région.</td></tr>
+<tr><td><code>data/defaults.json</code></td><td>Réglages d'une nouvelle entreprise (prix par kWc, puissance d'un panneau, gouvernorat).</td></tr>
+<tr><td><code>data/llm_models.json</code></td><td>Modèles d'IA connus, avec leurs prix.</td></tr>
+<tr><td><code>data/docs/prosol_faq.md</code></td><td>La FAQ PROSOL utilisée par l'assistant.</td></tr>
+<tr><td><code>data/samples/</code></td><td>Factures d'exemple et valeurs vraies, pour le banc d'essai. Jamais dans l'image Docker.</td></tr>
+<tr><td><code>prompts/bill_reader.txt</code></td><td>Consigne envoyée à l'IA pour lire une facture.</td></tr>
+<tr><td><code>prompts/document_check.txt</code></td><td>Consigne pour vérifier un document du dossier.</td></tr>
+</table>
+
+<h2>5.10 <code>scripts/</code> et <code>benchmarks/</code></h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>scripts/start.py</code></td><td>Lance le CRM (uvicorn sur 8502) et le site (8600) ensemble. Vérifie d'abord que les écrans sont construits. Ctrl+C arrête les deux.</td></tr>
+<tr><td><code>scripts/demo_data.py</code></td><td>Crée 13 clients fictifs à toutes les étapes, avec des téléphones commençant par 00. Supprime ces clients, et seulement eux.</td></tr>
+<tr><td><code>scripts/backup.py</code></td><td>Sauvegarde datée en ZIP de la base et des fichiers (API de sauvegarde SQLite, propre même en marche). Garde les 14 dernières.</td></tr>
+<tr><td><code>scripts/loadtest.py</code></td><td>Test de charge : N personnes se connectent et rechargent « Aujourd'hui » toutes les 2 à 4 secondes. Mesure la médiane et le 95e centile.</td></tr>
+<tr><td><code>benchmarks/llm_study.py</code></td><td>Compare les modèles d'IA sur les factures d'exemple : justesse, vitesse, coût. Utilise le même prompt que l'application.</td></tr>
+<tr><td><code>benchmarks/scoring.py</code></td><td>Compare une réponse de l'IA avec les vraies valeurs, champ par champ.</td></tr>
+</table>
+
+<h2>5.11 <code>tests/</code></h2>
+<table>
+<tr><th>Fichier</th><th>Ce qui est vérifié</th></tr>
+<tr><td><code>conftest.py</code></td><td>Les tests utilisent un dossier temporaire, jamais la vraie base, et n'appellent jamais une vraie IA.</td></tr>
+<tr><td><code>test_api.py</code></td><td>L'API : connexion, blocage après 20 échecs, session de 12 h, droits du commercial, réglages, équipe, devis, envois de fichiers, espace client et son code.</td></tr>
+<tr><td><code>test_calculations.py</code></td><td>Taille, consommation et finance, comparées à des calculs faits à la main.</td></tr>
+<tr><td><code>test_crm.py</code></td><td>Clients, étapes, historique, tâches, messages, documents, comptes, séparation des entreprises, ZIP, PDF, WhatsApp.</td></tr>
+<tr><td><code>test_dashboard.py</code></td><td>Chiffres du tableau de bord et mots des messages.</td></tr>
+<tr><td><code>test_cost.py</code></td><td>Cache de l'IA, quotas, classement sans IA, suppression des vieilles données.</td></tr>
+<tr><td><code>test_bill_reader.py</code>, <code>test_llm.py</code></td><td>Lecture de facture et couche IA, avec une fausse IA.</td></tr>
+<tr><td><code>test_assistant.py</code></td><td>Assistant de l'espace client et vérification des documents.</td></tr>
+<tr><td><code>test_website.py</code></td><td>Site vitrine : formulaire vers le CRM, avis, couleurs lisibles, HTTPS.</td></tr>
+<tr><td><code>test_demo_data.py</code>, <code>test_llm_study.py</code>, <code>test_scoring.py</code>, <code>test_skeleton.py</code></td><td>Données de démo, banc d'essai, notation, câblage de base.</td></tr>
+</table>
+
+<h2>5.12 <code>deploy/</code> : la mise en production</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>Dockerfile</code></td><td>Construction en deux étapes : une image Node construit <code>web/dist</code>, puis une image Python 3.11 légère reçoit le code et les écrans construits. Lance uvicorn avec <code>--proxy-headers</code>.</td></tr>
+<tr><td><code>docker-compose.yml</code></td><td>Deux copies de l'API, le site, et Nginx. Un volume partagé pour les données. Les clés API viennent du <code>.env</code>, hors de l'image.</td></tr>
+<tr><td><code>nginx.conf</code></td><td>HTTPS, répartition entre les copies avec un cookie collant <code>sp_node</code>, limite de 64 Mo par envoi, en-tête <code>X-Forwarded-Proto</code>.</td></tr>
+<tr><td><code>certs/</code></td><td>Certificats HTTPS. Jamais publiés.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>6. L'API : toutes les routes</h1>
+<h2>6.1 Connexion</h2>
+<table>
+<tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
+<tr><td>GET</td><td><code>/api/session</code></td><td>Qui est connecté, ou la liste des comptes pour se connecter</td></tr>
+<tr><td>POST</td><td><code>/api/login</code></td><td>Se connecter</td></tr>
+<tr><td>POST</td><td><code>/api/first-account</code></td><td>Créer le premier compte (une seule fois)</td></tr>
+<tr><td>POST</td><td><code>/api/logout</code></td><td>Se déconnecter</td></tr>
+</table>
+<h2>6.2 CRM (session obligatoire)</h2>
+<table>
+<tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
+<tr><td>GET</td><td><code>/api/today</code></td><td>Les tâches du jour</td></tr>
+<tr><td>POST</td><td><code>/api/customers/{id}/done</code></td><td>Marquer une tâche faite</td></tr>
+<tr><td>GET</td><td><code>/api/options</code></td><td>Listes de choix (étapes, sources)</td></tr>
+<tr><td>GET, POST</td><td><code>/api/customers</code></td><td>Lister, ajouter un contact</td></tr>
+<tr><td>GET, PUT</td><td><code>/api/customers/{id}</code></td><td>Lire, modifier une fiche</td></tr>
+<tr><td>POST</td><td><code>…/stage</code>, <code>…/publish</code>, <code>…/next-action</code></td><td>Changer d'étape, publier l'étude, fixer la prochaine action</td></tr>
+<tr><td>POST</td><td><code>…/notes</code>, <code>…/messages</code></td><td>Ajouter une note, répondre au client</td></tr>
+<tr><td>POST</td><td><code>…/documents</code></td><td>Ajouter un document au dossier</td></tr>
+<tr><td>POST</td><td><code>…/documents/{doc}/review</code></td><td>Valider ou refuser un document</td></tr>
+<tr><td>GET</td><td><code>…/documents/{doc}/file</code>, <code>…/pano</code></td><td>Voir un document, voir la photo 360° réduite</td></tr>
+<tr><td>POST, GET</td><td><code>…/problems/{p}/solve</code>, <code>…/photo</code></td><td>Problème après la pose</td></tr>
+<tr><td>POST</td><td><code>…/review</code></td><td>Publier ou masquer l'avis du client</td></tr>
+<tr><td>GET</td><td><code>…/dossier.zip</code>, <code>…/offer.pdf</code></td><td>Dossier STEG en ZIP, devis en PDF</td></tr>
+<tr><td>GET</td><td><code>/api/offer/start</code></td><td>Démarrer un devis (facture envoyée par le client ?)</td></tr>
+<tr><td>POST</td><td><code>/api/offer/read</code>, <code>/read-sent</code></td><td>Lire une photo de facture par l'IA</td></tr>
+<tr><td>POST</td><td><code>/api/offer/preview</code></td><td>Recalculer après correction des chiffres</td></tr>
+<tr><td>POST</td><td><code>/api/offers</code></td><td>Enregistrer le devis, PDF, lien WhatsApp</td></tr>
+<tr><td>GET</td><td><code>/api/dashboard</code></td><td>Tableau de bord</td></tr>
+</table>
+<h2>6.3 Réglages et équipe (responsable seulement, sauf le compte)</h2>
+<table>
+<tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
+<tr><td>GET</td><td><code>/api/settings</code></td><td>Réglages (un commercial reçoit seulement son compte)</td></tr>
+<tr><td>POST</td><td><code>/api/settings/company</code>, <code>/site</code></td><td>Entreprise et logo, site et photos</td></tr>
+<tr><td>GET</td><td><code>/api/settings/logo</code></td><td>Le logo</td></tr>
+<tr><td>POST</td><td><code>/api/settings/purge</code></td><td>Supprimer les vieilles données</td></tr>
+<tr><td>POST</td><td><code>/api/team</code>, <code>/api/team/{id}/password</code>, <code>/active</code></td><td>Ajouter une personne, changer son mot de passe, la désactiver</td></tr>
+<tr><td>POST</td><td><code>/api/account/password</code></td><td>Changer son propre mot de passe</td></tr>
+</table>
+<h2>6.4 Espace client (lien privé + code)</h2>
+<table>
+<tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
+<tr><td>GET</td><td><code>/api/space/{t}</code></td><td>L'espace, ou « verrouillé » si le code n'est pas saisi</td></tr>
+<tr><td>POST</td><td><code>…/code</code></td><td>Saisir le code (5 essais par jour)</td></tr>
+<tr><td>GET</td><td><code>…/logo</code>, <code>…/offer.pdf</code>, <code>…/roof360</code></td><td>Logo, devis, photo 360°</td></tr>
+<tr><td>POST</td><td><code>…/bill</code>, <code>…/roof</code>, <code>…/paper</code></td><td>Envoyer la facture (avec une estimation immédiate), le toit, un papier du dossier</td></tr>
+<tr><td>POST</td><td><code>…/accept</code>, <code>…/question</code></td><td>Accepter le devis, poser une question</td></tr>
+<tr><td>POST</td><td><code>…/bill-after</code>, <code>…/problem</code>, <code>…/review</code>, <code>…/referral</code></td><td>Après la pose : facture d'après, problème, avis, parrainage</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>7. Les écrans React</h1>
+<h2>7.1 Comment un écran charge ses données</h2>
+<pre>export default function Customer() {
+  const { id } = useParams();                              // /clients/14 -> id = 14
+  const [c, reload, error] = useLoad(`/api/customers/${id}`); // appel GET, puis mise à jour
+  if (error) return &lt;Alert kind="bad"&gt;{error}&lt;/Alert&gt;;
+  if (!c) return &lt;Loading /&gt;;
+  return &lt;h1&gt;{c.name}&lt;/h1&gt; ...                       // l'écran affiche ce que l'API a donné
+}</pre>
+<p>Après une action (changer d'étape, envoyer un fichier), l'écran rappelle <code>reload()</code> pour relire la fiche. Il n'y a pas de copie locale des données à synchroniser.</p>
+
+<h2>7.2 Envoi d'un fichier</h2>
+<pre>const form = new FormData(e.currentTarget);   // le formulaire, avec le fichier choisi
+await api.upload(`/api/space/${token}/bill`, form);
+// api.js ajoute l'en-tête X-SolarPilot: 1 ; sans lui, le serveur répond 415</pre>
+
+<h2>7.3 Mise en forme</h2>
+<table>
+<tr><th>Choix</th><th>Raison</th></tr>
+<tr><td>Fond crème, cartes blanches</td><td>Lisible au soleil sur un téléphone</td></tr>
+<tr><td>Orange réservé à l'action principale</td><td>Un seul bouton orange par écran : on sait quoi faire</td></tr>
+<tr><td>Chaque pastille porte un mot</td><td>La couleur n'est jamais le seul signal (daltonisme)</td></tr>
+<tr><td>Barre de navigation en bas sur téléphone</td><td>Atteignable avec le pouce</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>8. Les données</h1>
+<table>
+<tr><th>Table</th><th>Contenu</th></tr>
+<tr><td><code>company</code></td><td>Une entreprise d'installation et ses réglages (prix, logo, site)</td></tr>
+<tr><td><code>team_member</code></td><td>Les comptes : nom, rôle (responsable ou commercial), mot de passe haché, actif ou non</td></tr>
+<tr><td><code>customer</code></td><td>Un client : contact, étape, prochaine action, jeton de l'espace, commercial</td></tr>
+<tr><td><code>offer</code></td><td>Les devis : facture lue, option choisie, prix, subvention, économies, PDF</td></tr>
+<tr><td><code>document</code></td><td>Les fichiers du dossier : type, statut (validé, à vérifier, refusé), raison</td></tr>
+<tr><td><code>message</code></td><td>Questions du client et réponses (client, assistant, installateur)</td></tr>
+<tr><td><code>problem</code></td><td>Problèmes signalés après la pose</td></tr>
+<tr><td><code>review</code></td><td>Avis des clients, publiés sur le site si l'installateur l'accepte</td></tr>
+<tr><td><code>activity</code></td><td>L'historique de chaque client : qui a fait quoi, quand</td></tr>
+<tr><td><code>quota_usage</code></td><td>Compteurs journaliers : échecs de connexion, essais de code, envois, appels à l'IA</td></tr>
+</table>
+<p>Chaque table métier a une colonne <code>company_id</code>. Toutes les requêtes filtrent sur l'entreprise de la personne connectée : une seule base peut servir plusieurs installateurs sans mélange.</p>
+<p>Les fichiers sont rangés dans <code>storage/uploads/&lt;entreprise&gt;/&lt;client&gt;/</code>, sous un nom qui ne contient pas le nom du client.</p>
+
+<!-- ============================================================ -->
+<h1>9. Sécurité</h1>
+<table>
+<tr><th>Risque</th><th>Protection</th><th>Où</th></tr>
+<tr><td>Deviner un mot de passe</td><td>Hachage PBKDF2, 200 000 itérations. Blocage après 20 échecs dans la journée. Pause d'une seconde sur un mauvais mot de passe actuel.</td><td><code>security.py</code>, <code>api.py</code></td></tr>
+<tr><td>Vol de session</td><td>Cookie HttpOnly et SameSite=Lax, avec Secure en HTTPS. Fin après 12 h. Un nouveau mot de passe ou une désactivation ferme les autres sessions.</td><td><code>api.py</code></td></tr>
+<tr><td>Formulaire envoyé depuis un autre site (CSRF)</td><td>Les écritures doivent être en JSON, ou porter l'en-tête <code>X-SolarPilot</code>. Un autre site ne peut envoyer ni l'un ni l'autre sans autorisation CORS, et aucune autorisation CORS n'est donnée.</td><td>middleware <code>guard</code></td></tr>
+<tr><td>Un commercial touche aux réglages</td><td>Routes réservées au responsable : 403</td><td><code>owner()</code></td></tr>
+<tr><td>Voir le client d'une autre entreprise</td><td>Filtre <code>company_id</code> partout. Un document demandé par l'adresse d'un autre client renvoie 404.</td><td><code>repositories.py</code></td></tr>
+<tr><td>Lien de l'espace transféré</td><td>Le lien seul ne montre rien : il faut le code, 5 essais par jour. Le code d'un client n'ouvre pas l'espace d'un autre.</td><td><code>api.py</code></td></tr>
+<tr><td>Fichier piégé ou énorme</td><td>Type réel vérifié (pas seulement l'extension), 10 Mo par fichier (25 Mo pour une photo 360°), 64 Mo par envoi, quota de 20 envois par jour pour l'espace client.</td><td><code>files.py</code>, <code>api.py</code></td></tr>
+<tr><td>Lire un fichier du serveur par l'adresse</td><td>Seuls les fichiers à l'intérieur de <code>web/dist</code> sont servis</td><td>route des écrans</td></tr>
+<tr><td>Script injecté dans une page (XSS)</td><td>React échappe tout le texte affiché. Aucun HTML brut n'est injecté dans le code.</td><td><code>web/src</code></td></tr>
+<tr><td>Coût de l'IA qui s'envole</td><td>Cache des réponses, quotas journaliers, devis possible sans IA</td><td><code>llm/cache.py</code>, <code>config.py</code></td></tr>
+<tr><td>Fuite des secrets</td><td>Clés dans <code>.env</code>, hors de Git et de l'image Docker. Description de l'API fermée par défaut.</td><td><code>.gitignore</code>, <code>.dockerignore</code></td></tr>
+</table>
+<div class="box">Vérification du 9 décembre, sur le serveur en marche avec la copie de test : 76 contrôles, 0 problème. Le contrôle a couvert l'accès sans session, les droits du commercial, le document d'un autre client, le code d'un autre espace, les chemins vers <code>.env</code> et la base, le format des écritures et la limite de taille.</div>
+
+<!-- ============================================================ -->
+<h1>10. Lancer, tester, déployer</h1>
+<h2>10.1 Lancer la démo (PowerShell, à la racine)</h2>
+<pre>cd web; npm install; npm run build; cd ..          # une fois, et après chaque modification des écrans
+$env:SOLARPILOT_STORAGE = "C:\Users\Client\Desktop\SolarPilot\storage\demo"
+.venv\Scripts\python -m scripts.start</pre>
+<p>Le CRM s'ouvre sur <code>http://&lt;adresse Wi-Fi&gt;:8502</code> et le site sur le port 8600. Sans la variable <code>SOLARPILOT_STORAGE</code>, c'est la vraie base qui est servie.</p>
+<h2>10.2 Développer les écrans</h2>
+<pre>.venv\Scripts\python -m scripts.start      # l'API sur 8502
+cd web; npm run dev                         # les écrans sur 5173, rechargés à chaque modification</pre>
+<h2>10.3 Tester</h2>
+<pre>.venv\Scripts\python -m pytest -q                                   # 183 tests
+.venv\Scripts\python -m scripts.loadtest http://127.0.0.1:8502 --password ... --users 10 25 50</pre>
+<table>
+<tr><th>Vérification du 9 décembre</th><th>Résultat</th></tr>
+<tr><td>Suite de tests</td><td>183 réussis</td></tr>
+<tr><td>Toutes les routes, sur les 13 clients de démo</td><td>Toutes en 200</td></tr>
+<tr><td>Navigateur : devis, fiche, réglages, espace client, photo 360°</td><td>Réussi, aucune erreur dans la console</td></tr>
+<tr><td>Charge : 10 personnes en local</td><td>Médiane 0,01 s, aucune erreur</td></tr>
+<tr><td>Image Docker</td><td>Construite. Ne contient ni <code>.env</code>, ni <code>storage/</code>, ni <code>docs/</code>.</td></tr>
+</table>
+<h2>10.4 Déployer</h2>
+<pre>docker build -f deploy/Dockerfile -t solarpilot .
+docker compose -f deploy/docker-compose.yml up -d</pre>
+
+<!-- ============================================================ -->
+<h1>11. Limites connues</h1>
+<table>
+<tr><th>Limite</th><th>Effet</th><th>Amélioration prévue</th></tr>
+<tr><td>Sessions gardées en mémoire</td><td>Un redémarrage déconnecte tout le monde. Derrière Nginx, chaque navigateur doit rester sur la même copie.</td><td>Stocker les sessions dans la base</td></tr>
+<tr><td>Lecture de facture avec la vraie IA</td><td>Testée avec une IA simulée dans la version 2. La même fonction était utilisée en version 1.</td><td>Un essai réel avant la mise en service</td></tr>
+<tr><td>Affichage téléphone de la version 2</td><td>Prévu dans le CSS, mais pas vérifié dans un vrai téléphone</td><td>Essai sur un téléphone par le Wi-Fi</td></tr>
+<tr><td>Deux alertes npm restantes (React Router, Vite)</td><td>Notre code n'y est pas exposé : chemins fixes uniquement, serveur de développement non utilisé en production.</td><td>Passer à React Router 7 et Vite 6 après la soutenance</td></tr>
+<tr><td>SQLite</td><td>Une seule écriture à la fois. Suffisant pour quelques dizaines d'utilisateurs.</td><td>PostgreSQL si plusieurs installateurs grandissent</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1>12. Questions possibles du jury</h1>
+<div class="qa">
+<h3>Pourquoi passer de Streamlit à React + FastAPI ?</h3>
+<p>Streamlit relance tout le script à chaque clic et garde une connexion ouverte par visiteur. Avec une API et des écrans séparés, chaque action est une requête courte, l'écran se charge vite sur un téléphone, et l'API peut servir plus tard une application mobile.</p>
+<h3>Qu'avez-vous gardé de la version 1 ?</h3>
+<p>Tout le cœur métier : calculs, étapes, base de données, IA, PDF, WhatsApp, et leurs tests. Seuls les écrans ont été réécrits, avec le même design.</p>
+<h3>Comment le navigateur sait-il qui est connecté ?</h3>
+<p>Par un cookie HttpOnly qui contient un jeton aléatoire. Le serveur associe ce jeton à la personne. Le JavaScript ne peut pas lire ce cookie.</p>
+<h3>Comment empêchez-vous un autre site d'agir à la place de l'utilisateur ?</h3>
+<p>Le cookie est SameSite=Lax. Les écritures doivent aussi être en JSON, ou porter un en-tête spécial. Un formulaire d'un autre site ne peut pas produire ces requêtes.</p>
+<h3>Que se passe-t-il si l'IA est en panne ?</h3>
+<p>L'installateur tape les chiffres de la facture. Le calcul du devis ne dépend pas de l'IA.</p>
+<h3>Pourquoi un seul port pour les écrans et l'API ?</h3>
+<p>Une seule adresse évite les problèmes CORS et garde valides les liens déjà envoyés aux clients.</p>
+<h3>Comment passer à plusieurs serveurs ?</h3>
+<p>Le fichier <code>docker-compose.yml</code> lance déjà deux copies de l'API derrière Nginx. L'étape suivante est de stocker les sessions dans la base, pour ne plus dépendre du cookie collant.</p>
+</div>
+
+</body></html>

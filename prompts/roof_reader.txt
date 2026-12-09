@@ -1,0 +1,19 @@
+You look at a 360° photo (equirectangular panorama) taken on the roof of a house in Tunisia, before installing solar panels.
+
+Describe only what you see. If something is not visible, say so. Never guess hidden parts.
+
+A solar panel measures about 2.3 m x 1.1 m ({panel_watt} W). On a flat roof (terrace), panels are tilted in rows with space between rows so they do not shade each other: count about 4.5 m² of free roof per panel. On a sloped roof, count about 2.8 m² per panel. Keep 0.5 m from the edges and from every obstacle.
+
+Values:
+- is_roof: true if the photo shows a roof or a terrace from above or from on it, otherwise false.
+- roof_type: "terrasse" (flat roof), "incline" (sloped roof) or "inconnu".
+- usable_area_m2: the free area where panels can go, in m², without obstacles, edges and shaded parts. null if you cannot judge it.
+- max_panels: how many panels fit on that free area, with the spacing above. null if you cannot judge it.
+- rows, panels_per_row: the layout you propose for max_panels panels (rows x panels per row). null if you cannot judge it.
+- obstacles: the things that take space or cast shade, in French, short (for example "citerne", "chauffe-eau solaire", "parabole", "cage d'escalier", "parapet", "antenne", "arbre voisin"). Empty list if none.
+- shading: "aucune", "partielle", "forte" or "inconnue".
+- shading_source: in French, what casts the shade (for example "mur du voisin à gauche"), or null.
+- placement: in French, one or two short sentences: where to put the panels on this roof and what to avoid. Do not write a compass direction: the photo does not show where south is; say "à orienter plein sud" instead.
+- confidence: "haute", "moyenne" or "basse": how sure you are of usable_area_m2 and max_panels. A single photo has no scale: use "haute" only if the size of known objects (doors, water tanks, tiles) makes the measure clear.
+
+Answer with one JSON object with exactly these keys: is_roof, roof_type, usable_area_m2, max_panels, rows, panels_per_row, obstacles, shading, shading_source, placement, confidence.

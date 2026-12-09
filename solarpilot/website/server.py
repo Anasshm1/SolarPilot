@@ -8,18 +8,19 @@ Run:  python -m solarpilot.website.server      (port 8600, or SOLARPILOT_SITE_PO
 Address: http://<PC address>:8600/  (demo company) or /?c=<company slug>
 """
 import json
+import os
 import re
 from pathlib import Path
 
 import tornado.ioloop
 import tornado.web
 
-from solarpilot.config import DAILY_LIMITS, DEFAULT_COMPANY_ID
+from solarpilot.config import DAILY_LIMITS, DEFAULT_COMPANY_ID, SSL_CERT, SSL_KEY
 from solarpilot.db import repositories as repo
 from solarpilot.db.connection import get_connection
 from solarpilot.formatting import clean_phone
 from solarpilot.models import Settings
-from solarpilot.network import public_base_url, site_port, site_url
+from solarpilot.network import public_base_url, scheme, site_port, site_url
 from solarpilot.output.whatsapp import wa_link
 
 HERE = Path(__file__).parent
@@ -111,8 +112,7 @@ class Base(tornado.web.RequestHandler):
 
     def allowed(self, key: str) -> bool:
         """The day's limit per visitor first, so one robot cannot use up the website's limit for everyone."""
-        # shortcut: remote_ip is the visitor on the Wi-Fi; behind a tunnel or proxy every visitor has the
-        # proxy's address, so start the server with xheaders=True then.
+        # remote_ip: the visitor on the Wi-Fi, or behind Nginx the X-Real-IP it sets (SOLARPILOT_BEHIND_PROXY)
         return (repo.use_quota(self.conn, f"{key}:{self.request.remote_ip}", DAILY_LIMITS["site_visitor"],
                                self.company_id)
                 and repo.use_quota(self.conn, key, DAILY_LIMITS[key], self.company_id))
@@ -195,7 +195,12 @@ def make_app(conn=None) -> tornado.web.Application:
 
 
 def main() -> None:
-    make_app().listen(site_port(), address="0.0.0.0")
+    # only small JSON forms come in; tornado's default limit (100 MB) lets one visitor fill the memory
+    tls = {"certfile": SSL_CERT, "keyfile": SSL_KEY} if scheme() == "https" else None
+    # behind Nginx, the visitor's address comes in X-Real-IP; never trust that header without a proxy
+    behind_proxy = os.getenv("SOLARPILOT_BEHIND_PROXY") == "1"
+    make_app().listen(site_port(), address="0.0.0.0", max_body_size=64 * 1024, ssl_options=tls,
+                      xheaders=behind_proxy)
     print(f"Site web : {site_url()}   (CRM : {public_base_url()})")
     tornado.ioloop.IOLoop.current().start()
 

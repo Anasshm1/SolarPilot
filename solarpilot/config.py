@@ -12,7 +12,6 @@ STORAGE_DIR = Path(os.getenv("SOLARPILOT_STORAGE", ROOT_DIR / "storage"))
 DB_PATH = STORAGE_DIR / "solarpilot.db"
 UPLOADS_DIR = STORAGE_DIR / "uploads"
 PDF_DIR = STORAGE_DIR / "pdf"
-RAG_INDEX_DIR = STORAGE_DIR / "rag_index"
 LLM_LOG_PATH = STORAGE_DIR / "llm_calls.csv"
 LLM_MODELS_PATH = DATA_DIR / "llm_models.json"
 
@@ -33,6 +32,7 @@ DAILY_LIMITS = {
     "space_question": 15,      # questions sent from one customer's space, per day
     "space_upload": 20,        # documents sent from one customer's space, per day
     "document_check": 100,     # documents checked by the AI for one installer, per day
+    "roof_check": 100,         # roofs read by the AI from a 360° photo for one installer, per day
     "site_contact": 30,        # contact requests left on one installer's website, per day
     "space_code": 5,           # wrong access codes on one customer's link, per day (then locked)
     "space_referral": 5,       # neighbours recommended from one customer's space, per day
@@ -57,6 +57,11 @@ LEAD_SOURCES = ["Site web", "Facebook", "Bouche à oreille", "Recommandation", "
 # Address of the app on a real server (customer space links), e.g. https://app.solarpilot.tn.
 # Leave it empty on a PC: solarpilot/network.py then finds the PC's current Wi-Fi address.
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+
+# HTTPS on the PC itself (both servers): paths to a certificate and its private key (PEM).
+# Empty = plain HTTP. On a real server, Nginx does HTTPS instead (deploy/nginx.conf).
+SSL_CERT = os.getenv("SOLARPILOT_SSL_CERT", "")
+SSL_KEY = os.getenv("SOLARPILOT_SSL_KEY", "")
 
 for _d in (STORAGE_DIR, UPLOADS_DIR, PDF_DIR, LLM_CACHE_DIR):
     _d.mkdir(parents=True, exist_ok=True)

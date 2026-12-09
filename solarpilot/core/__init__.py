@@ -1,1 +1,1 @@
-"""Pure calculations: no Streamlit, database or LLM imports."""
+"""Pure calculations: no web, database or LLM imports."""

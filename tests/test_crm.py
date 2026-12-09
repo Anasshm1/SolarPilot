@@ -268,7 +268,7 @@ def test_links_use_the_current_network_address(monkeypatch):
     assert not network.reachable_from_phone(space_link(ali))
     monkeypatch.setattr(config, "PUBLIC_BASE_URL", "https://app.example.tn")     # real server
     assert space_link(ali).startswith("https://app.example.tn/Client?t=")
-    assert network.app_port() == 8502                                            # .streamlit/config.toml
+    assert network.app_port() == 8502                       # SOLARPILOT_PORT: the address of the old links
 
 
 # ---------- settings ----------
@@ -451,3 +451,28 @@ def test_the_same_person_is_found_by_phone_bill_or_name():
     assert repo.find_customer(c_db, name="  MME doublon   test ").id == c.id     # name, nothing else given
     assert repo.find_customer(c_db, phone="99000111", name="Mme Doublon Test") is None   # another phone: another person
     assert repo.create_lead(c_db, "Autre Nom", "", {}, None, "Sousse", steg_ref="123456789").id == c.id
+
+
+def test_backup_copies_the_database_and_files_and_keeps_the_last_ones(tmp_path):
+    from scripts.backup import backup, check
+    store = tmp_path / "storage"
+    (store / "uploads").mkdir(parents=True)
+    (store / "uploads" / "cin.jpg").write_bytes(b"photo")
+    (store / "llm_cache").mkdir()
+    (store / "llm_cache" / "x.json").write_text("{}")
+    (store / "demo").mkdir()
+    (store / "demo" / "solarpilot.db").write_bytes(b"")          # another storage folder: not backed up here
+    db = sqlite3.connect(store / "solarpilot.db")
+    with db:
+        db.execute("CREATE TABLE customer (id INTEGER PRIMARY KEY)")
+        db.execute("INSERT INTO customer DEFAULT VALUES")
+    db.close()
+    for n in range(3):
+        (tmp_path / "backups").mkdir(exist_ok=True)
+        (tmp_path / "backups" / f"solarpilot-2026010{n}-000000.zip").write_bytes(b"old")
+    last = backup(tmp_path / "backups", store, keep=2)
+    names = zipfile.ZipFile(last).namelist()
+    assert check(last) == 1 and "uploads/cin.jpg" in names
+    assert not any(n.startswith(("llm_cache/", "demo/")) for n in names)
+    assert sorted(f.name for f in (tmp_path / "backups").iterdir())[-1] == last.name
+    assert len(list((tmp_path / "backups").glob("*.zip"))) == 2

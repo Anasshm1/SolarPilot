@@ -126,3 +126,14 @@ def test_colors_are_safe_and_readable():
     assert color("#F97316", "#000000") == "#F97316"
     assert color("red;} body{display:none", "#000000") == "#000000"         # nothing else reaches the CSS
     assert ink_on("#F97316") == "#111827" and ink_on("#1F2937") == "#FFFFFF"
+
+
+def test_links_switch_to_https_only_when_a_certificate_and_its_key_are_set(monkeypatch):
+    from solarpilot import config, network
+    monkeypatch.setattr(config, "PUBLIC_BASE_URL", "")
+    monkeypatch.delenv("PUBLIC_SITE_URL", raising=False)
+    monkeypatch.setattr(config, "SSL_CERT", "cert.pem")
+    monkeypatch.setattr(config, "SSL_KEY", "")
+    assert network.site_url().startswith("http://")
+    monkeypatch.setattr(config, "SSL_KEY", "key.pem")
+    assert network.site_url().startswith("https://") and network.public_base_url().startswith("https://")

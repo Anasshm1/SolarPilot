@@ -1,0 +1,24 @@
+@startuml
+!include style.iuml
+hide empty description
+state "Dossier en cours" as EC {
+  state "Contact" as S1 : agit : installateur
+  state "Devis envoyé" as S2 : agit : client
+  state "Signé" as S3 : agit : client\n(envoie ses papiers)
+  state "Dossier complet" as S4 : agit : installateur
+  state "Déposé à la STEG" as S5 : agit : STEG
+  state "Installé" as S6 : attend le paiement
+  [*] -right-> S1 : site, appel\nou voisin
+  S1 -right-> S2 : devis\npublié
+  S2 -right-> S3 : devis\naccepté
+  S3 -down-> S4 : papiers\nreçus
+  S4 -left-> S5 : dépôt\nSTEG
+  S5 -left-> S6 : pose et mise\nen service
+}
+state "Payé" as S7 : la banque a payé\nl'installateur
+state "Perdu" as L : raison notée : trop cher,\nconcurrent, pas de réponse...
+S6 -down-> S7 : paiement de la banque
+EC -right-> L : abandon
+S7 -right-> [*]
+L -down-> [*]
+@enduml

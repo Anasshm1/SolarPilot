@@ -5,21 +5,13 @@ is found again each time a link is built, so links keep working when the Wi-Fi a
 """
 import os
 import socket
-import tomllib
 
 from solarpilot import config
 
-STREAMLIT_CONFIG = config.ROOT_DIR / ".streamlit" / "config.toml"
-DEFAULT_PORT = 8501           # Streamlit's own default
-
 
 def app_port() -> int:
-    """Port of the app, read from .streamlit/config.toml."""
-    try:
-        with STREAMLIT_CONFIG.open("rb") as f:
-            return int(tomllib.load(f).get("server", {}).get("port", DEFAULT_PORT))
-    except (OSError, ValueError, tomllib.TOMLDecodeError):
-        return DEFAULT_PORT
+    """Port of the CRM and the customer space. 8502, as before: the links already sent on WhatsApp keep working."""
+    return int(os.getenv("SOLARPILOT_PORT", "8502"))
 
 
 def local_ip() -> str | None:
@@ -36,11 +28,16 @@ def local_ip() -> str | None:
     return None if ip.startswith(("127.", "0.")) else ip
 
 
+def scheme() -> str:
+    """https when both servers run with a certificate (SOLARPILOT_SSL_CERT), else http."""
+    return "https" if config.SSL_CERT and config.SSL_KEY else "http"
+
+
 def public_base_url() -> str:
-    """http://<address>:<port> of the app for links sent to customers."""
+    """http(s)://<address>:<port> of the app for links sent to customers."""
     if config.PUBLIC_BASE_URL:
         return config.PUBLIC_BASE_URL
-    return f"http://{local_ip() or 'localhost'}:{app_port()}"
+    return f"{scheme()}://{local_ip() or 'localhost'}:{app_port()}"
 
 
 def site_port() -> int:
@@ -50,7 +47,7 @@ def site_port() -> int:
 
 def site_url() -> str:
     """Address of the installer website: PUBLIC_SITE_URL (.env) on a real server, else this PC."""
-    return os.getenv("PUBLIC_SITE_URL", "").rstrip("/") or f"http://{local_ip() or 'localhost'}:{site_port()}"
+    return os.getenv("PUBLIC_SITE_URL", "").rstrip("/") or f"{scheme()}://{local_ip() or 'localhost'}:{site_port()}"
 
 
 def reachable_from_phone(url: str) -> bool:
