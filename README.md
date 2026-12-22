@@ -2,7 +2,25 @@
 
 SolarPilot is a CRM for solar installers. It has three connected parts: the website brings in contacts, the CRM follows each customer, and the customer space keeps the customer informed.
 
-ENISo IA2 microproject, 2026.
+ENISo IA2 microproject, 2026. The interface is in French.
+
+![The day's tasks: who to call, who to answer](docs/screenshots/today.png)
+
+*All names and numbers in the screenshots are fictional.*
+
+## Where the AI is, and where it is not
+
+| Task | How |
+|---|---|
+| Reading an electricity bill, checking a document | Vision LLM with a fixed JSON format |
+| Prices, savings, lead score, next step | Plain code, so the result can be explained and tested |
+| Answering a customer | Rules and a FAQ, no AI. Prices, complaints and everything else go to a person |
+
+**How I check the bill reader:** `benchmarks/llm_study.py` gives the same bills to each model and compares the answers with values typed by hand. The rule was written before the test: every consumption correct, at least 90% of fields, no errors, 15 s or less, then the cheapest.
+
+First result (24 November 2026): Gemini 3.5 Flash-Lite read 97% of the fields, for about $0.89 per 1,000 bills. **This is a very small test: 6 readings of 3 bills.** The second model could not be compared because its free quota ran out, and an earlier run failed when the service was overloaded. More bills and more models are the next step.
+
+![Dashboard: where every customer stands](docs/screenshots/dashboard.png)
 
 ## Website
 
@@ -66,12 +84,12 @@ This starts the CRM (port 8502) and the website (port 8600) together; Ctrl+C sto
 
 - HTTPS: set `SOLARPILOT_SSL_CERT` and `SOLARPILOT_SSL_KEY` (PEM files) before `scripts.start`; both servers then refuse plain HTTP and the links use https.
 - Backup: `.venv/Scripts/python -m scripts.backup <folder>` makes a dated ZIP (database + files) and keeps the last 14. Daily schedule: see `scripts/backup.py`.
-- Demo data (13 fictional customers): `python scripts/demo_data.py`. To remove it, add `--remove`.
+- Demo data (13 fictional customers): `PYTHONPATH=. .venv/Scripts/python scripts/demo_data.py`. To remove it, add `--remove`.
 - Tests: `PYTHONPATH=. .venv/Scripts/python -m pytest -q` (the API is tested in `tests/test_api.py`)
 - Data folder: `SOLARPILOT_STORAGE` (default `storage/`). Port: `SOLARPILOT_PORT` (default 8502).
 
 ## Stack
 
-React 18 (Vite) for the screens, FastAPI for the API, Tornado for the website, SQLite, and pytest. Bills and documents are read by Gemini (free tier), so use only fictional or masked documents. The business logic is in `solarpilot/`, kept separate from the screens in `web/`. A full copy of the code from before the move to React is in `solarpilot_sauvegarde_avant_suppression_v1_2026-12-09.zip` on the Desktop, and the last commit (`f751cdb`) has the Streamlit version.
+React 18 (Vite) for the screens, FastAPI for the API, Tornado for the website, SQLite, and pytest. Bills and documents are read by Gemini (free tier), so use only fictional or masked documents. The business logic is in `solarpilot/`, kept separate from the screens in `web/`.
 
 More detail: `docs/explication_code_v2.pdf` (architecture, role of every file, API, security).
